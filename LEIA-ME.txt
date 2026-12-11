@@ -1,0 +1,42 @@
+﻿SITE CATÁLOGO ZHOU — Etapa 3
+============================
+
+COMO ABRIR
+- Dois cliques em index.html. Funciona direto do computador, sem internet e sem instalar nada.
+- Para ver no celular, o site precisa estar hospedado (isso não foi feito nesta etapa).
+
+PRIMEIRA VEZ: INSTALAR AS IMAGENS
+- Dois cliques em "INSTALAR IMAGENS.bat". Ele descompacta as imagens leves do site
+  (pasta img) e apaga os arquivos .zip depois. Só precisa fazer uma vez.
+
+ATUALIZAR A BASE DE DADOS
+- A fonte oficial é: SITE ZHOU\BASE DE DADOS PRODUTOS\base de dados de produtos.md
+- Depois de editar o .md, dê dois cliques em "ATUALIZAR BASE DE DADOS.bat" e recarregue o site.
+- O site lê textos e especificações do .md. Cada produto continua ligado à sua imagem pela
+  seção + modelo + nome. Se mudar o MODELO ou o NOME (PT) de um item, a imagem dele se perde;
+  nesse caso me avise que eu refaço o índice (dados\imagens.js).
+- Itens sem imagem não aparecem no site (14 itens da base não têm foto).
+
+TEMA (ESCURO / CLARO)
+- O site abre no tema escuro. O botão de sol/lua no canto superior direito troca para o claro
+  e a escolha fica salva no aparelho do visitante.
+- Para mudar o tema inicial, altere tema: "escuro" em assets\config.js.
+- O arquivo PREVIA TEMA ESCURO.html não é mais necessário e pode ser apagado.
+
+CONTATOS DO RODAPÉ
+- Os contatos atuais são FICTÍCIOS. Para trocar, abra assets\config.js num editor de texto
+  (Bloco de Notas serve) e altere e-mail, texto do WhatsApp e número (só dígitos, com 55 e DDD).
+
+QUADRADINHOS DE COR (pisos e revestimentos)
+- Definidos em assets\config.js ("gruposDeCor"): SPC autoadesivo, SPC click, acabamentos PS,
+  mármore UV (por linha) e chapa gilded viram um produto com várias cores.
+
+O QUE NÃO APARECE NO SITE
+- Preços (a base não tem preço). Colunas internas: Fonte, Imagem, Busca na internet, Nome original.
+
+ESTRUTURA
+- index.html ............ o site (todas as páginas)
+- assets\ ............... estilo, código, logos, fontes (Cal Sans e M PLUS U) e config.js
+- dados\ ................ base.js (gerado do .md), imagens.js (índice de imagens), conversor
+- img\t, img\g, img\s ... miniaturas, imagens grandes e amostras de cor (WebP, geradas dos PNG
+                          da pasta BASE DE DADOS PRODUTOS; os originais não foram alterados)

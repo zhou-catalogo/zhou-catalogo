@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZHOU · Catálogo</title>
+<meta name="theme-color" content="#E5D49A">
+<link rel="icon" type="image/png" href="assets/simbolo-escuro.png">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- Página inicial -->
+  <section class="page page-home" id="page-home" data-page="home">
+    <button class="search-btn search-btn--home" type="button" aria-label="Pesquisar produtos" data-open-search>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    </button>
+<button class="theme-btn theme-btn--home" type="button" data-theme-toggle aria-label="Mudar tema">
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+    </button>
+    <div class="home-main">
+      <h1 class="home-logo"><img src="assets/logo-escuro.png" alt="ZHOU Bodybuilding Equipments"></h1>
+      <div class="belt" id="belt" aria-label="Produtos em destaque"></div>
+      <nav class="home-buttons" aria-label="Categorias">
+        <a class="cat-btn" href="#/maquinas"><span>Máquinas e acessórios</span></a>
+        <a class="cat-btn" href="#/pisos"><span>Pisos</span></a>
+        <a class="cat-btn" href="#/revestimentos"><span>Revestimentos</span></a>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Páginas de categoria (máquinas, pisos, revestimentos) -->
+  <section class="page page-cat" id="page-cat" data-page="cat" hidden>
+    <header class="topbar">
+      <button class="search-btn search-btn--bar" type="button" aria-label="Pesquisar produtos" data-open-search>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      </button>
+<button class="theme-btn theme-btn--bar" type="button" data-theme-toggle aria-label="Mudar tema">
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      </button>
+        <a class="topbar-logo" href="#/" aria-label="Página inicial"><img src="assets/logo-claro.png" alt="ZHOU"></a>
+    </header>
+    <nav class="catbar" id="catbar" aria-label="Subcategorias"></nav>
+    <div class="cat-head">
+      <h2 class="cat-title" id="cat-title"></h2>
+      <div class="count" id="count" aria-live="polite"></div>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</div>
+
+<!-- Rodapé de contato (páginas principais) -->
+<footer class="footer" id="footer">
+  <div class="footer-contacts">
+    <a class="footer-item" id="ft-mail" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span></span></a>
+    <a class="footer-item" id="ft-wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.2c.3 2.6 2.4 4.9 5.6 5.6l1.1-1.2-1.8-1-.9.7c-1-.4-1.9-1.3-2.3-2.3l.7-.9-1-1.8z" class="fill"/></svg><span></span></a>
+  </div>
+  <img class="footer-symbol" src="assets/simbolo-claro.png" alt="周 ZHOU">
+</footer>
+
+<!-- Janela de pesquisa -->
+<div class="search" id="search" hidden role="dialog" aria-label="Pesquisar produtos">
+  <div class="search-inner">
+    <div class="search-row">
+      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      <input id="search-input" type="search" placeholder="Pesquisar por nome, modelo, especificação ou categoria" autocomplete="off" spellcheck="false">
+      <button class="close-btn close-btn--dark" type="button" aria-label="Fechar pesquisa" data-close-search><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <div class="search-info" id="search-info"></div>
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<!-- Página do produto -->
+<div class="product" id="product" hidden role="dialog" aria-modal="true">
+  <header class="topbar topbar--product">
+    <span class="topbar-logo"><img src="assets/logo-claro.png" alt="ZHOU"></span>
+    <button class="close-btn" type="button" aria-label="Fechar" data-close-product><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </header>
+  <div class="product-body">
+    <div class="product-media">
+      <div class="product-img"><img id="pd-img" alt=""></div>
+      <button class="apply-btn" id="pd-apply" type="button" hidden>Aplicar <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+      <div class="swatches swatches--row" id="pd-swatches" hidden></div>
+    </div>
+    <div class="product-info">
+      <p class="product-cat" id="pd-cat"></p>
+      <h2 class="product-title" id="pd-title"></h2>
+      <p class="product-model" id="pd-model"></p>
+      <dl class="specs" id="pd-specs"></dl>
+    </div>
+  </div>
+  <div class="apply-view" id="apply-view" hidden>
+    <img id="apply-img" alt="">
+    <button class="close-btn close-btn--onimg" type="button" aria-label="Fechar aplicação" data-close-apply><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="dados/base.js"></script>
+<script src="dados/imagens.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
