@@ -106,8 +106,8 @@
 <div class="product" id="product" hidden role="dialog" aria-modal="true">
   <header class="topbar topbar--product">
     <a class="topbar-logo" href="#/" aria-label="Página inicial" data-go-home><img src="assets/logo-claro.png" alt="ZHOU"></a>
-    <button class="close-btn" type="button" aria-label="Fechar" data-close-product><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </header>
+  <button class="close-btn pd-close" type="button" aria-label="Fechar" data-close-product><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <div class="product-body">
     <div class="product-media">
       <div class="product-img"><img id="pd-img" alt=""></div>
@@ -117,10 +117,13 @@
       <p class="product-cat" id="pd-cat"></p>
       <h2 class="product-title" id="pd-title"></h2>
       <p class="product-model" id="pd-model"></p>
+      <div class="pd-order" id="pd-order"></div>
       <dl class="specs" id="pd-specs"></dl>
     </div>
   </div>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/config.js"></script>
 <script src="dados/base.js"></script>

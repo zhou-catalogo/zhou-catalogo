@@ -26,6 +26,15 @@ window.ZHOU_CONFIG = {
      As cores de cada produto ficam em dados/cores.js. */
   destaqueCores: "HAI01",
 
+  /* Carrinho: cores que o visitante pode escolher em cada máquina/equipamento.
+     Produtos com fotos coloridas (dados/cores.js) usam as cores das fotos.
+     porCategoria: número da seção da base → cores. porModelo: código do produto → cores. padrao: todo o resto. */
+  coresCarrinho: {
+    padrao: ["champagne", "preta", "vermelha", "branca"],
+    porCategoria: { "1.3.5.1": ["champagne", "cromada"] },
+    porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"] }
+  },
+
   /* Colunas da base que NÃO aparecem no site (uso interno). */
   colunasOcultas: ["Fonte", "Imagem", "Imagem no PDF", "Busca na internet", "Nome original"]
 };
