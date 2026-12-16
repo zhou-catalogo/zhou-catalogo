@@ -786,7 +786,6 @@
       return s[0] ? '<dt>' + esc(s[0]) + '</dt><dd>' + val + '</dd>' : '<dd class="full">' + val + '</dd>';
     }).join('');
     var isFloor = p.top !== 'maquinas';
-    $('#pd-apply').hidden = !(isFloor && v.app != null);
     var sw = $('#pd-swatches');
     if (isFloor && p.variants.length > 1) {
       sw.hidden = false;
@@ -816,7 +815,6 @@
   });
   function closeProduct(fromPop) {
     if (pd.hidden) return;
-    closeApply(true);
     pd.classList.remove('show');
     setTimeout(function () {
       pd.hidden = true;
@@ -830,27 +828,11 @@
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-close-product]')) closeProduct(false);
-    if (e.target.closest('[data-close-apply]')) closeApply(false);
   });
 
-  /* Aplicar */
-  var av = $('#apply-view');
-  $('#pd-apply').addEventListener('click', function () {
-    var v = cur.p.variants[cur.vi]; if (v.app == null) return;
-    $('#apply-img').src = imgG(v.app); $('#apply-img').alt = 'Aplicação: ' + cur.p.title;
-    pd.classList.add('applying');
-    av.hidden = false;
-    requestAnimationFrame(function () { requestAnimationFrame(function () { av.classList.add('show'); }); });
-  });
-  function closeApply(instant) {
-    if (av.hidden) return;
-    av.classList.remove('show'); pd.classList.remove('applying');
-    setTimeout(function () { av.hidden = true; }, instant || reduceMQ.matches ? 0 : 800);
-  }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!av.hidden) closeApply(false);
-    else if (!pd.hidden) closeProduct(false);
+    if (!pd.hidden) closeProduct(false);
     else if (!search.hidden) closeSearch();
     else if (!fl.hidden) { if (flStep !== 'models') showModels(); else closeFilter(); }
   });

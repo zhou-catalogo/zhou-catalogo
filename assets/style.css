@@ -224,17 +224,7 @@ body.filtering{overflow:hidden}
 .product.show .product-info > :nth-child(2){transition-delay:.06s}
 .product.show .product-info > :nth-child(3){transition-delay:.12s}
 .product.show .product-info > :nth-child(4){transition-delay:.18s}
-.apply-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 22px;border:2px solid var(--dark);border-radius:999px;font-family:"Cal Sans",sans-serif;font-size:17px;color:var(--dark);transition:background .3s,color .3s,transform .3s var(--ease)}
-.apply-btn svg{width:22px;height:22px;transition:transform .3s var(--ease)}
-.apply-btn:hover{background:var(--dark);color:var(--bg)}
-.apply-btn:hover svg{transform:translateX(4px)}
 .product-body,.product .topbar{transition:opacity .6s var(--ease),filter .6s var(--ease)}
-.product.applying .product-body,.product.applying .topbar{opacity:0;filter:blur(8px)}
-.apply-view{position:fixed;inset:0;z-index:3;background:var(--bg);opacity:0;transition:opacity .8s var(--ease)}
-.apply-view.show{opacity:1}
-.apply-view img{width:100%;height:100%;object-fit:cover}
-.close-btn--onimg{position:absolute;top:16px;right:16px;background:rgba(var(--dark-rgb),.85);color:var(--bg)}
-.close-btn--onimg:hover{background:var(--dark)}
 
 /* ---------- Celular ---------- */
 @media (max-width:1100px){ .grid{grid-template-columns:repeat(4,minmax(0,1fr))} }
@@ -324,10 +314,8 @@ body.filtering{overflow:hidden}
 @media (prefers-reduced-motion: reduce){
   :root{--t:.18s}
   body.blurred #app,body.blurred .footer{filter:none}
-  .product.applying .product-body,.product.applying .topbar{filter:none}
   .anim-in{animation-duration:.15s}
   .product-img img,.product-info > *{transform:none!important;transition-duration:.18s!important}
-  .apply-view{transition-duration:.2s}
   .cat-btn{transition-duration:.15s}
 }
 
@@ -340,5 +328,4 @@ body.tema-escuro{
 }
 body.tema-escuro .cat-btn.is-hover,body.tema-escuro .cat-btn.is-press{box-shadow:0 14px 30px -10px rgba(211,175,55,.35)}
 body.tema-escuro .search-btn--bar:hover,body.tema-escuro .close-btn:hover{background:rgba(211,175,55,.14)}
-body.tema-escuro .close-btn--onimg{background:rgba(0,0,0,.75);color:#D3AF37}
 body.tema-escuro .product-cat{color:#E5D49A}
