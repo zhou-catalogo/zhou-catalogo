@@ -92,6 +92,63 @@
   function topOf(path) { var n = path[0][0]; return n === '1' ? 'maquinas' : n === '2' ? 'pisos' : 'revestimentos'; }
   function titleOf(f) { return f['Nome (PT)'] || f['Nome'] || f['Modelo'] || f['Modelos'] || 'Produto'; }
   function modelOf(f) { var m = f['Modelo'] || f['Modelos'] || f['Códigos'] || ''; return /^s\/\s*c[oó]digo/i.test(m) ? '' : m; }
+  /* Especificações: as fichas vêm em texto corrido ("1. Dimensions: ... 2. machine weight: ...",
+     "●MOTOR: ...", "Rótulo: valor Rótulo: valor"). Aqui viram uma linha por item: [rótulo, valor]. */
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var TAIL = /;\s*(?=(?:Peso|Embalagem|Volume|Pilha|Medidas|Acabamento|Net\s?weight)[^:;]{0,40}:)/i;
+  function numbered(v) {
+    // fichas numeradas "1. ... 2. ..." (às vezes sem espaço: "status3.Readouts"); aceita só números em sequência aproximada
+    var re = /(^|[^\d.Φ*xX×]|[A-Za-z]\.)(\d{1,2})\.(?!\d)\s*(?=\S)/g, m, marks = [], last = 0;
+    while ((m = re.exec(v))) {
+      var n = +m[2], at = m.index + m[1].length;
+      if (marks.length === 0 ? n <= 2 : (n > last - 3 && n <= last + 3 && n !== last)) { marks.push({ at: at, end: re.lastIndex }); last = n; }
+    }
+    if (marks.length < 3) return null;
+    var items = [], head = v.slice(0, marks[0].at).trim();
+    if (head) items.push(head);
+    marks.forEach(function (mk, i) { items.push(v.slice(mk.end, i + 1 < marks.length ? marks[i + 1].at : v.length).trim()); });
+    return items;
+  }
+  function labelRun(x) {
+    // texto corrido "Rótulo: valor Outro Rótulo: valor" (fichas de cardio sem numeração)
+    if (x.length < 120) return [x];
+    var re = /(^|\s)([A-Z][^:;,.●]{0,28}?):\s*/g, m, at = [];
+    while ((m = re.exec(x))) at.push(m.index + m[1].length);
+    if (at.length < 3) return [x];
+    var out = [], head = x.slice(0, at[0]).trim();
+    if (head) out.push(head);
+    at.forEach(function (a, i) { out.push(x.slice(a, at[i + 1] || x.length).trim()); });
+    return out;
+  }
+  function parts(v) {
+    v = v.replace(/(\d\.)0utput/g, '$1Output');
+    var tail = [], cut = v.search(TAIL);
+    var items = numbered(cut >= 0 ? v.slice(0, cut) : v);
+    if (!items) items = v.split(/;\s*/);
+    else if (cut >= 0) tail = v.slice(cut).replace(/^;\s*/, '').split(/;\s*/);
+    var out = [];
+    items.concat(tail).forEach(function (it) {
+      it.split(/\s+(?=★)|\s*●\s*|\s+(?=factory-?\s?standard accessories)/i).forEach(function (x) {
+        x = x.replace(/[.;,\s]+$/, '').trim();
+        if (!x.replace(/[.,;\s]/g, '')) return;
+        if (x.charAt(0) === '★') out.push(x); else out = out.concat(labelRun(x));
+      });
+    });
+    return out;
+  }
+  function specLines(v) {
+    var out = [];
+    parts(v).forEach(function (part) {
+      part = part.trim(); if (!part) return;
+      var m = /^([^:]{2,40}?)\s*:\s*(.+)$/.exec(part);
+      var row = (m && m[1].indexOf(',') < 0 && !/certified/i.test(m[1])) ? [cap(m[1].trim()), m[2].trim()] : ['', cap(part)];
+      // listas "(1) ... (2) ..." viram linhas
+      var lst = row[1].split(/\s*(?=\(\d{1,2}\)\s*)/);
+      if (lst.length > 2) row[1] = lst.map(function (s) { return s.trim(); }).filter(Boolean);
+      out.push(row);
+    });
+    return out;
+  }
   function specsOf(f, header, skip) {
     var out = [];
     header.forEach(function (h) {
@@ -99,13 +156,8 @@
       if (HIDE.indexOf(nh) >= 0 || (skip && skip.indexOf(h) >= 0)) return;
       if (/^(modelo|modelos|codigos|nome \(pt\))$/.test(nh)) return;
       var v = f[h]; if (!v || v === '—' || v === '-') return;
-      if (/^especifica/.test(nh)) {
-        v.split(/;\s*/).forEach(function (part) {
-          part = part.trim(); if (!part) return;
-          var m = /^([^:]{2,60}):\s*(.+)$/.exec(part);
-          if (m) out.push([m[1].trim(), m[2].trim()]); else out.push(['', part]);
-        });
-      } else out.push([h, v]);
+      if (/^especifica/.test(nh)) out = out.concat(specLines(v));
+      else out.push([h, v]);
     });
     return out;
   }
@@ -487,7 +539,8 @@
     if (p.variants.length > 1) specs.push([p.colorCol === 'Nome (PT)' ? 'Cor' : 'Cor / textura', v.label]);
     specs = specs.concat(specsOf(v.f, v.header, p.variants.length > 1 ? [p.colorCol] : null));
     $('#pd-specs').innerHTML = specs.map(function (s) {
-      return s[0] ? '<dt>' + esc(s[0]) + '</dt><dd>' + esc(s[1]) + '</dd>' : '<dd class="full">' + esc(s[1]) + '</dd>';
+      var val = Array.isArray(s[1]) ? s[1].map(esc).join('<br>') : esc(s[1]);
+      return s[0] ? '<dt>' + esc(s[0]) + '</dt><dd>' + val + '</dd>' : '<dd class="full">' + val + '</dd>';
     }).join('');
     var isFloor = p.top !== 'maquinas';
     $('#pd-apply').hidden = !(isFloor && v.app != null);
