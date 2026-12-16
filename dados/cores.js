@@ -9,7 +9,14 @@ window.ZHOU_CORES = {
 "cromada": "Cromada",
 "preta-dourada": "Preta e dourada",
 "marrom": "Marrom",
-"marrom-claro": "Marrom claro"
+"marrom-claro": "Marrom claro",
+"marrom-escuro": "Marrom escuro",
+"preto": "Preto",
+"bege": "Bege",
+"bronze": "Bronze",
+"dourado": "Dourado",
+"cinza-escuro": "Cinza escuro",
+"mostarda": "Amarelo mostarda"
 },
 "produtos": {
 "1. Máquinas e equipamentos>1.2 Cardio>1.2.2 Bicicletas (ergométricas, spinning, air bike)|AB2008|Air bike|1": {

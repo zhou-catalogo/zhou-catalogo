@@ -51,12 +51,17 @@ window.ZHOU_CONFIG = {
     },
     /* pelo começo do nome do produto (vale mais que a categoria) */
     porNome: [
+      ["Bola de pilates", ["bege", "bronze", "dourado", "cinza-escuro", "preto"]],
+      ["Faixas elásticas", ["bege", "marrom-escuro", "cinza-escuro", "mostarda", "marrom-claro", "preto"]],
+      ["Tapete antiderrapante", ["marrom-escuro", "bege", "preto"]],
       ["Halteres", ["preta-dourada", "cromada"]],
       ["Anilha bumper", []],
       ["Anilha", ["preta-dourada", "cromada"]],
       ["Barra", ["champagne", "cromada"]]
     ],
-    porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"], "HAI48": [] }
+    /* produtos cuja foto já mostra todas as cores (o aviso muda) */
+    fotoComTodas: ["Bola de pilates", "Faixas elásticas", "Tapete antiderrapante", "Tapete de yoga PVC"],
+    porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"], "HAI48": [], "HAI24A": [], "HAI24B": [] }
   },
 
   /* Colunas da base que NÃO aparecem no site (uso interno). */
