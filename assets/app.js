@@ -5,6 +5,7 @@
   var CFG = window.ZHOU_CONFIG || {};
   var MD = window.ZHOU_MD || '';
   var IMG = window.ZHOU_IMG || {};
+  var CORES = window.ZHOU_CORES || { nomes: {}, produtos: {} };
   var HIDE = (CFG.colunasOcultas || []).map(norm);
   var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
   var mobileMQ = window.matchMedia('(max-width: 640px)');
@@ -175,7 +176,7 @@
       var top = topOf(r.path);
       var g = top !== 'maquinas' ? groupFor(r.path) : null;
       var variant = {
-        model: modelOf(r.f), f: r.f, header: r.header,
+        key: r.key, model: modelOf(r.f), f: r.f, header: r.header,
         sample: r.img[0][0], sampleAsp: r.img[0][1], app: r.img[1] ? r.img[1][0] : null
       };
       if (g) {
@@ -201,8 +202,28 @@
       p.variants.forEach(function (v) { txt.push(v.model, v.label || ''); v.header.forEach(function (h) { if (HIDE.indexOf(norm(h)) < 0) txt.push(v.f[h]); }); });
       p.search = norm(txt.join(' '));
       p.main = v0;
+      /* variações de cor (dados/cores.js): a 1ª é a cor da foto original */
+      var cc = CORES.produtos[v0.key];
+      if (cc) {
+        p.colors = [{ k: cc.base, name: CORES.nomes[cc.base] || cc.base, img: v0.sample, asp: v0.sampleAsp }].concat(cc.cores.map(function (c) {
+          return { k: c[0], name: CORES.nomes[c[0]] || c[0], img: c[1], asp: c[2] };
+        }));
+        p._ci = 0;
+        p.search += ' ' + norm(p.colors.map(function (c) { return c.name; }).join(' '));
+      }
     });
   })();
+  var COLORED = products.filter(function (p) { return p.colors; });
+  function imgOf(p, ci) { if (!p.colors) return p.main.sample; return p.colors[ci == null ? (p._ci || 0) : ci].img; }
+  function aspOf(p, ci) { if (!p.colors) return p.main.sampleAsp; return p.colors[ci == null ? (p._ci || 0) : ci].asp; }
+  /* quadradinhos de cor das máquinas (cores lisas, não fotos) */
+  function colorSw(p, ci, cls, inButton) {
+    // dentro do card (que já é um botão) os quadradinhos são <span role=button>
+    var tag = inButton ? 'span' : 'button', attr = inButton ? ' role="button" tabindex="0"' : ' type="button"';
+    return '<' + (inButton ? 'span' : 'div') + ' class="swatches swatches--cor ' + (cls || '') + '">' + p.colors.map(function (c, k) {
+      return '<' + tag + attr + ' class="sw sw--cor sw-' + c.k + (k === ci ? ' sel' : '') + '" data-c="' + k + '" title="' + esc(c.name) + '" aria-label="Cor: ' + esc(c.name) + '"></' + tag + '>';
+    }).join('') + '</' + (inButton ? 'span' : 'div') + '>';
+  }
 
   var byTop = { maquinas: [], pisos: [], revestimentos: [] };
   products.forEach(function (p) { byTop[p.top].push(p); });
@@ -235,23 +256,33 @@
      4. Esteira (carrossel) da página inicial
      ------------------------------------------------------------------ */
   var Belt = (function () {
-    var el = $('#belt'), items = [], pool = [], poolPos = 0, last = -1;
+    var el = $('#belt'), items = [], pool = [], poolPos = 0, last = -1, cpool = [], cpos = 0, count = 0;
     var speed = 38;               // px/s, da esquerda para a direita
     var offset = 0, vel = 0, hover = false, drag = null, running = false, lastT = 0, moved = 0;
     byTop.maquinas.forEach(function (p) { pool.push(p); });
+    /* máquinas em outras cores entram a cada 4 posições, para o visitante ver que existem outras cores */
+    COLORED.forEach(function (p) { p.colors.forEach(function (c, k) { if (k > 0) cpool.push({ p: p, ci: k }); }); });
+    function shuffleArr(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } }
     function shuffle() {
       for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
       if (pool[0] && pool[0].id === last && pool.length > 1) { var t2 = pool[0]; pool[0] = pool[1]; pool[1] = t2; }
       poolPos = 0;
     }
-    function nextProduct() { if (poolPos >= pool.length) shuffle(); var p = pool[poolPos++]; last = p.id; return p; }
-    function make(p) {
-      var h = el.clientHeight;
+    function nextProduct() {
+      count++;
+      if (cpool.length && count % 4 === 2) {
+        if (cpos >= cpool.length) { shuffleArr(cpool); cpos = 0; }
+        var it = cpool[cpos++]; return { p: it.p, ci: it.ci };
+      }
+      if (poolPos >= pool.length) shuffle(); var p = pool[poolPos++]; last = p.id; return { p: p, ci: p.colors ? 0 : null };
+    }
+    function make(it) {
+      var h = el.clientHeight, p = it.p;
       var d = document.createElement('div'); d.className = 'belt-item';
-      var im = new Image(); im.src = imgT(p.main.sample); im.alt = p.title; im.draggable = false; im.decoding = 'async';
-      d.appendChild(im); d._p = p;
+      var im = new Image(); im.src = imgT(imgOf(p, it.ci)); im.alt = p.title + (it.ci ? ' (' + p.colors[it.ci].name + ')' : ''); im.draggable = false; im.decoding = 'async';
+      d.appendChild(im); d._p = p; d._ci = it.ci;
       el.appendChild(d);
-      d._w = h * p.main.sampleAsp + 2 * itemPad();
+      d._w = h * aspOf(p, it.ci) + 2 * itemPad();
       return d;
     }
     function itemPad() { return Math.max(10, Math.min(26, window.innerWidth * 0.016)); }
@@ -311,7 +342,7 @@
         // clique em um produto
         var pt = document.elementsFromPoint(e.clientX, e.clientY);
         for (var i = 0; i < pt.length; i++) {
-          if (pt[i].classList && pt[i].classList.contains('belt-item')) { openProduct(pt[i]._p, pt[i]); break; }
+          if (pt[i].classList && pt[i].classList.contains('belt-item')) { openProduct(pt[i]._p, pt[i], pt[i]._ci); break; }
         }
       }
       if (e.pointerType !== 'mouse') hover = false;
@@ -322,6 +353,83 @@
     return {
       start: function () { if (running) return; running = true; lastT = 0; requestAnimationFrame(tick); },
       stop: function () { running = false; }
+    };
+  })();
+
+  /* ------------------------------------------------------------------
+     4b. Destaque de cores no topo de "Máquinas e acessórios"
+     Um produto com variações de cor, as cores passando para o lado sozinhas, e uma frase ao lado.
+     ------------------------------------------------------------------ */
+  function featuredFor(md) {
+    if (md) { for (var i = 0; i < md.list.length; i++) if (md.list[i].colors) return md.list[i]; return null; }
+    var want = norm(CFG.destaqueCores || '');
+    for (var j = 0; j < COLORED.length; j++) if (want && norm(COLORED[j].main.model) === want) return COLORED[j];
+    for (var k = 0; k < COLORED.length; k++) if (COLORED[k].colors.length > 2) return COLORED[k];
+    return COLORED[0] || null;
+  }
+  var Feature = (function () {
+    var el = $('#feature'), stage = $('#ft-stage'), p = null, items = [], step = 0, n = 0, m = 0, timer = null, every = 3600, pausedUntil = 0;
+    function relPos(rel) { return rel <= m - 3 ? -rel : m - rel; }   // 0 centro, -1 à esquerda (a próxima cor), +1 à direita (a anterior)
+    function layout(instant) {
+      var W = stage.clientWidth, gap = W * (mobileMQ.matches ? 0.62 : 0.5), reduce = reduceMQ.matches;
+      items.forEach(function (d, i) {
+        var rel = ((i - step) % m + m) % m, x = relPos(rel), ax = Math.abs(x);
+        var jump = d._x != null && Math.abs(x - d._x) > 1.5;
+        d.style.transition = (instant || jump) ? 'none' : '';
+        if (reduce) { d.style.transform = 'translate(-50%,0)'; d.style.opacity = x === 0 ? '1' : '0'; }
+        else {
+          d.style.transform = 'translate(calc(-50% + ' + (x * gap).toFixed(1) + 'px),0) scale(' + (x === 0 ? 1 : 0.62) + ')';
+          d.style.opacity = x === 0 ? '1' : ax === 1 ? '0.28' : '0';
+          d.style.filter = x === 0 ? 'none' : 'blur(' + (ax === 1 ? 3 : 6) + 'px)';
+        }
+        d.classList.toggle('on', x === 0);
+        d._x = x;
+      });
+      var ci = ((step % n) + n) % n;
+      $('#ft-color').textContent = p.colors[ci].name;
+      Array.prototype.forEach.call(el.querySelectorAll('.sw'), function (b) { b.classList.toggle('sel', +b.dataset.c === ci); });
+    }
+    function tick() {
+      if (!p || el.hidden || document.hidden || Date.now() < pausedUntil) return;
+      if (/\b(on-product|filtering|searching)\b/.test(document.body.className)) return;
+      step++; layout(false);
+    }
+    function go(ci) {
+      var cur = ((step % n) + n) % n, d = (ci - cur + n) % n;
+      step += d; layout(false); pausedUntil = Date.now() + 9000;
+    }
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('.sw'); if (b) { go(+b.dataset.c); return; }
+      var it = e.target.closest('.ft-item.on'); if (it && p) openProduct(p, null, ((step % n) + n) % n);
+    });
+    window.addEventListener('resize', function () { if (p) layout(true); });
+    return {
+      show: function (prod, md) {
+        clearInterval(timer); timer = null;
+        if (!prod) { el.hidden = true; p = null; return; }
+        p = prod; n = p.colors.length; m = Math.max(4, n * 2); step = 0;
+        var chrome = p.colors.length === 2;
+        $('#ft-title').textContent = chrome ? 'Também em cromado.' : 'A cor do seu CT, em todas as máquinas.';
+        $('#ft-text').textContent = chrome
+          ? 'Barras, halteres e anilhas ZHOU podem sair na cor da foto ou cromados. Escolha o acabamento que combina com o seu espaço.'
+          : (md ? 'Todas as máquinas do ' + (md.code ? 'modelo ' + md.code : 'tipo ' + md.name.toLowerCase()) + ' saem' : 'Toda a linha ZHOU sai') +
+            ' em ' + p.colors.map(function (c) { return c.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ou $1') +
+            '. Esta é só uma delas.';
+        $('#ft-name').textContent = p.title + (p.main.model ? ' · ' + p.main.model : '');
+        $('#ft-sw').innerHTML = colorSw(p, 0, 'swatches--ft');
+        stage.innerHTML = '';
+        items = [];
+        for (var i = 0; i < m; i++) {
+          var d = document.createElement('div'); d.className = 'ft-item';
+          var im = new Image(); im.src = imgG(imgOf(p, i % n)); im.alt = p.title + ' (' + p.colors[i % n].name + ')'; im.draggable = false;
+          d.appendChild(im); stage.appendChild(d); items.push(d);
+        }
+        el.hidden = false; el.classList.toggle('ft--slow', !!md);
+        every = md ? 5200 : 3600;
+        layout(true);
+        timer = setInterval(tick, every);
+      },
+      sync: function (prod) { if (p && prod === p && !el.hidden) go(prod._ci || 0); }
     };
   })();
 
@@ -517,13 +625,15 @@
     $('#filter-clear').hidden = !md;
     $('#filter-btn').classList.toggle('on', !!md);
     $('#count').innerHTML = list.length + '<small>' + (list.length === 1 ? 'produto' : 'produtos') + '</small>';
+    Feature.show(state.top === 'maquinas' ? featuredFor(md) : null, md);
     if (state.top === 'maquinas') {
       var grid = document.createElement('div'); grid.className = 'grid';
       list.forEach(function (p, i) {
         var a = document.createElement('button'); a.type = 'button'; a.className = 'card' + (animate ? ' anim-in' : '');
         if (animate && i < 40) a.style.animationDelay = (i * 0.018) + 's';
-        a.innerHTML = '<div class="card-img"><img alt="' + esc(p.title) + '"></div><div class="card-name">' + esc(p.title) + '</div>';
-        lazy(a.querySelector('img'), imgT(p.main.sample));
+        a.innerHTML = '<div class="card-img"><img alt="' + esc(p.title) + '"></div><div class="card-name">' + esc(p.title) + '</div>' +
+          (p.colors ? colorSw(p, p._ci || 0, 'swatches--card', true) : '');
+        lazy(a.querySelector('img'), imgT(imgOf(p)));
         a._p = p; grid.appendChild(a);
       });
       g.appendChild(grid);
@@ -568,8 +678,21 @@
     }, reduceMQ.matches ? 0 : 160);
   }
 
+  function setCardColor(card, k) {
+    var p = card._p; p._ci = k;
+    crossfade(card.querySelector('.card-img img'), imgT(imgOf(p)));
+    Array.prototype.forEach.call(card.querySelectorAll('.sw'), function (b) { b.classList.toggle('sel', +b.dataset.c === k); });
+  }
+  function syncCards(p) {
+    Array.prototype.forEach.call(document.querySelectorAll('#gallery .card'), function (c) { if (c._p === p) setCardColor(c, p._ci || 0); });
+  }
+  $('#gallery').addEventListener('keydown', function (e) {
+    var sw = e.target.closest('.sw'); if (!sw || sw.dataset.c == null || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); e.stopPropagation(); setCardColor(sw.closest('.card'), +sw.dataset.c);
+  });
   $('#gallery').addEventListener('click', function (e) {
     var sw = e.target.closest('.sw');
+    if (sw && sw.dataset.c != null) { setCardColor(sw.closest('.card'), +sw.dataset.c); return; }
     if (sw) { setRowVariant(sw.closest('.prow'), +sw.dataset.v); return; }
     var c = e.target.closest('.card, .prow-sample, .prow-app');
     if (!c) return;
@@ -623,7 +746,8 @@
      7. Página do produto
      ------------------------------------------------------------------ */
   var pd = $('#product'), cur = null, pickedEl = null, scrollY = 0;
-  function openProduct(p, fromEl) {
+  function openProduct(p, fromEl, ci) {
+    if (p.colors && ci != null) p._ci = ci;
     cur = { p: p, vi: p._vi || 0 };
     pickedEl = fromEl || null;
     if (pickedEl) pickedEl.classList.add('picked');
@@ -648,13 +772,14 @@
     var p = cur.p, v = p.variants[cur.vi], img = $('#pd-img');
     img.classList.remove('loaded');
     img.onload = function () { img.classList.add('loaded'); };
-    img.src = imgG(v.sample); img.alt = p.title;
+    img.src = imgG(p.colors ? imgOf(p) : v.sample); img.alt = p.title;
     if (img.complete) img.classList.add('loaded');
     $('#pd-cat').textContent = TOP_NAMES[p.top] + ' · ' + shortName(p.path[p.path.length - 1]);
     $('#pd-title').textContent = p.title;
     $('#pd-model').textContent = v.model ? 'Modelo ' + v.model : '';
     var specs = [];
     if (p.variants.length > 1) specs.push([p.colorCol === 'Nome (PT)' ? 'Cor' : 'Cor / textura', v.label]);
+    if (p.colors) specs.push(['Cor', p.colors[p._ci || 0].name]);
     specs = specs.concat(specsOf(v.f, v.header, p.variants.length > 1 ? [p.colorCol] : null));
     $('#pd-specs').innerHTML = specs.map(function (s) {
       var val = Array.isArray(s[1]) ? s[1].map(esc).join('<br>') : esc(s[1]);
@@ -668,10 +793,20 @@
       sw.innerHTML = p.variants.map(function (vv, k) {
         return '<button type="button" class="sw' + (k === cur.vi ? ' sel' : '') + '" data-v="' + k + '" title="' + esc(vv.label) + '" aria-label="' + esc(vv.label) + '" style="background-image:url(' + imgS(vv.sample) + ')"></button>';
       }).join('');
+    } else if (p.colors) {
+      sw.hidden = false;
+      sw.innerHTML = colorSw(p, p._ci || 0, 'swatches--pd') + '<p class="sw-name">' + esc(p.colors[p._ci || 0].name) + '</p>';
     } else { sw.hidden = true; sw.innerHTML = ''; }
   }
   $('#pd-swatches').addEventListener('click', function (e) {
     var b = e.target.closest('.sw'); if (!b || !cur) return;
+    if (b.dataset.c != null) {
+      cur.p._ci = +b.dataset.c;
+      $('#pd-img').classList.remove('loaded');
+      setTimeout(fillProduct, reduceMQ.matches ? 0 : 180);
+      syncCards(cur.p); Feature.sync(cur.p);
+      return;
+    }
     cur.vi = +b.dataset.v; cur.p._vi = cur.vi;
     var img = $('#pd-img'); img.classList.remove('loaded');
     setTimeout(fillProduct, reduceMQ.matches ? 0 : 180);
@@ -733,6 +868,7 @@
       closeSearch(); closeFilter();
       state.top = top; state.f = null;
       $('#page-home').hidden = !!top; $('#page-cat').hidden = !top;
+      if (top !== 'maquinas') Feature.show(null);
       if (top) { Belt.stop(); renderGallery(true); window.scrollTo(0, 0); document.title = 'ZHOU · ' + TOP_NAMES[top]; }
       else { Belt.start(); document.title = 'ZHOU · Catálogo'; }
     }

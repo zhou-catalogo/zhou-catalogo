@@ -22,6 +22,10 @@ window.ZHOU_CONFIG = {
     { secao: "3.8.3", titulo: "Chapa folheada a ouro (gilded)", corDe: "Nome (PT)" }
   ],
 
+  /* Variações de cor: código do produto que aparece no destaque do topo da página "Máquinas e acessórios".
+     As cores de cada produto ficam em dados/cores.js. */
+  destaqueCores: "HAI01",
+
   /* Colunas da base que NÃO aparecem no site (uso interno). */
   colunasOcultas: ["Fonte", "Imagem", "Imagem no PDF", "Busca na internet", "Nome original"]
 };
