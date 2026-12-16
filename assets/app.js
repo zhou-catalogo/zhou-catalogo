@@ -348,43 +348,158 @@
   /* ------------------------------------------------------------------
      5. Páginas de categoria
      ------------------------------------------------------------------ */
-  var state = { top: null, sel: [] };
+  var state = { top: null, f: null };   // f = filtro ativo: { m: chave do modelo, path: [subcategorias] }
 
-  function renderCatbar() {
-    var bar = $('#catbar'); bar.innerHTML = '';
-    var node = TREES[state.top], depth = 0;
-    while (node && node.children.length > 1 || (node && depth === 0 && node.children.length)) {
-      var row = document.createElement('div'); row.className = 'catrow';
-      var sel = state.sel[depth];
-      if (sel) row.classList.add('has-sel');
-      var all = document.createElement('button'); all.type = 'button'; all.className = 'chip';
-      if (depth === 0) { all.textContent = 'Todos'; all.dataset.depth = 0; all.dataset.name = ''; if (!sel) all.classList.add('sel'); row.appendChild(all); }
-      node.children.forEach(function (c) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = shortName(c.name);
-        b.dataset.depth = depth; b.dataset.name = c.name; if (sel === c.name) b.classList.add('sel');
-        row.appendChild(b);
-      });
-      bar.appendChild(row);
-      if (!sel) break;
-      node = node.map[sel]; depth++;
-      if (!node || node.children.length < 2) break;
-    }
+  /* Modelo de cada produto = sigla do código (HAI01 → HAI, SCC-N1 → SCC, A189-51 → A).
+     Sem código (ou código só com números): agrupa pelo tipo de produto. */
+  function typeOf(p) {
+    if (p.top === 'maquinas' && /^1\.3\b/.test(p.cats[0]) && p.cats[1]) return shortName(p.cats[1]);
+    return shortName(p.cats[0] || '');
   }
-  $('#catbar').addEventListener('click', function (e) {
-    var b = e.target.closest('.chip'); if (!b) return;
-    var d = +b.dataset.depth, n = b.dataset.name;
-    if (!n) state.sel = [];
-    else if (state.sel[d] === n) state.sel = state.sel.slice(0, d);   // clicar de novo desmarca
-    else state.sel = state.sel.slice(0, d).concat([n]);
-    renderCatbar(); renderGallery(true);
-  });
+  var MODELS = { maquinas: [], pisos: [], revestimentos: [] };
+  (function buildModels() {
+    var idx = {};
+    products.forEach(function (p) {
+      var m = /^([A-Za-z]+)/.exec(p.main.model || ''), key, name, code;
+      if (m) { code = m[1].toUpperCase(); key = 'm:' + code; name = code; }
+      else { code = ''; name = typeOf(p); key = 't:' + name; }
+      p.mkey = key;
+      var k = p.top + '|' + key;
+      if (!idx[k]) { idx[k] = { key: key, code: code, name: name, list: [], types: {} }; MODELS[p.top].push(idx[k]); }
+      idx[k].list.push(p);
+      var t = typeOf(p); idx[k].types[t] = (idx[k].types[t] || 0) + 1;
+    });
+    Object.keys(MODELS).forEach(function (top) {
+      MODELS[top].forEach(function (md) {
+        var ts = Object.keys(md.types).sort(function (a, b) { return md.types[b] - md.types[a]; });
+        md.type = ts[0]; md.typeList = ts;
+        md.tree = tree(md.list);
+      });
+    });
+  })();
+  function findModel(key) { var l = MODELS[state.top] || []; for (var i = 0; i < l.length; i++) if (l[i].key === key) return l[i]; return null; }
 
   function currentList() {
+    var f = state.f;
     return byTop[state.top].filter(function (p) {
-      for (var i = 0; i < state.sel.length; i++) if (p.cats[i] !== state.sel[i]) return false;
+      if (!f) return true;
+      if (p.mkey !== f.m) return false;
+      for (var i = 0; i < f.path.length; i++) if (p.cats[i] !== f.path[i]) return false;
       return true;
     });
   }
+
+  /* ---------- Página de filtro ---------- */
+  var fl = $('#filter'), flBody = $('#filter-body'), flStep = null;
+  function openFilter() {
+    fl.hidden = false; document.body.classList.add('filtering');
+    if (state.f) showModel(findModel(state.f.m), true); else showModels();
+    fl.scrollTop = 0;
+  }
+  function closeFilter() { if (fl.hidden) return; fl.hidden = true; document.body.classList.remove('filtering'); }
+  function stagger(el, i) { el.classList.add('fl-in'); el.style.animationDelay = (reduceMQ.matches ? 0 : Math.min(i, 40) * 0.035) + 's'; }
+  function countTxt(n) { return n + (n === 1 ? ' produto' : ' produtos'); }
+
+  // Nível 1: modelos, agrupados pelo tipo de produto predominante (sem código vão no fim)
+  function showModels() {
+    flStep = 'models';
+    $('#filter-back').hidden = true;
+    $('#filter-title').textContent = 'Filtrar ' + TOP_NAMES[state.top].toLowerCase();
+    $('#filter-sub').textContent = 'Escolha o modelo';
+    flBody.innerHTML = ''; flBody.className = 'filter-body filter-body--models';
+    var secs = [], secIdx = {}, noCode = [];
+    MODELS[state.top].forEach(function (md) {
+      if (!md.code) { noCode.push(md); return; }
+      if (!secIdx[md.type]) { secIdx[md.type] = { name: md.type, items: [] }; secs.push(secIdx[md.type]); }
+      secIdx[md.type].items.push(md);
+    });
+    secs.forEach(function (s) { s.n = s.items.reduce(function (a, m) { return a + m.list.length; }, 0); s.items.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); });
+    secs.sort(function (a, b) { return b.n - a.n; });
+    if (noCode.length) secs.push({ name: 'Produtos sem código de modelo', items: noCode });
+    var i = 0;
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'fl-all' + (!state.f ? ' sel' : '');
+    all.innerHTML = '<span>Ver todos</span><small>' + countTxt(byTop[state.top].length) + '</small>';
+    all.dataset.act = 'all'; stagger(all, i++); flBody.appendChild(all);
+    secs.forEach(function (s) {
+      var sec = document.createElement('section'); sec.className = 'fl-sec';
+      var h = document.createElement('h3'); h.className = 'fl-sec-title'; h.textContent = s.name; stagger(h, i++); sec.appendChild(h);
+      var grid = document.createElement('div'); grid.className = 'fl-models';
+      s.items.forEach(function (md) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'fl-model' + (md.code ? '' : ' fl-model--name') + (state.f && state.f.m === md.key ? ' sel' : '');
+        b.dataset.m = md.key;
+        b.innerHTML = '<span class="fl-thumb"><img alt=""></span><span class="fl-mtext"><strong>' + esc(md.name) + '</strong><small>' + countTxt(md.list.length) + '</small></span>' +
+          '<svg class="fl-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+        b.querySelector('img').src = imgT(md.list[0].main.sample);
+        stagger(b, i++); grid.appendChild(b);
+      });
+      sec.appendChild(grid); flBody.appendChild(sec);
+    });
+  }
+
+  // Nível 2: dentro do modelo → "Todos" + subcategorias (pula níveis com uma opção só)
+  function showModel(md, keep) {
+    if (!md) return showModels();
+    flStep = md.key;
+    $('#filter-back').hidden = false;
+    $('#filter-title').textContent = md.code ? 'Modelo ' + md.code : md.name;
+    $('#filter-sub').textContent = countTxt(md.list.length) + ' · escolha o que quer ver';
+    flBody.innerHTML = ''; flBody.className = 'filter-body filter-body--sub';
+    var cur = keep && state.f && state.f.m === md.key ? state.f.path.join('>') : null;
+    var i = 0;
+    function opt(cls, label, n, path) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = cls + (cur === path.join('>') ? ' sel' : '');
+      b.dataset.path = JSON.stringify(path);
+      b.innerHTML = '<span>' + esc(label) + '</span><small>' + n + '</small>';
+      stagger(b, i++); return b;
+    }
+    function countIn(node) { return md.list.filter(function (p) { return p.cats.indexOf(node.name) >= 0; }).length; }
+    function down(node, path) { while (node.children.length === 1 && node.children[0].children.length) { node = node.children[0]; path = path.concat([node.name]); } return { node: node, path: path }; }
+    var hero = document.createElement('div'); hero.className = 'fl-hero';
+    var img = document.createElement('img'); img.alt = ''; img.src = imgT(md.list[0].main.sample); hero.appendChild(img);
+    stagger(hero, i++); flBody.appendChild(hero);
+    var col = document.createElement('div'); col.className = 'fl-opts'; flBody.appendChild(col);
+    col.appendChild(opt('fl-opt fl-opt--all', 'Todos', md.list.length, []));
+    var r = down(md.tree, []);
+    var tops = r.node.children.length ? r.node.children : [];
+    tops.forEach(function (n1) {
+      var p1 = r.path.concat([n1.name]);
+      var grp = document.createElement('div'); grp.className = 'fl-group';
+      grp.appendChild(opt('fl-opt fl-opt--head', shortName(n1.name), countIn(n1), p1));
+      var d = down(n1, p1);
+      if (d.node.children.length) {
+        var chips = document.createElement('div'); chips.className = 'fl-chips';
+        d.node.children.forEach(function (n2) {
+          var p2 = d.path.concat([n2.name]);
+          if (n2.children.length > 1) {
+            var sub = document.createElement('div'); sub.className = 'fl-subgroup';
+            sub.appendChild(opt('fl-opt fl-opt--sub', shortName(n2.name), countIn(n2), p2));
+            var c3 = document.createElement('div'); c3.className = 'fl-chips';
+            n2.children.forEach(function (n3) { c3.appendChild(opt('fl-chip', shortName(n3.name), countIn(n3), p2.concat([n3.name]))); });
+            sub.appendChild(c3); chips.appendChild(sub);
+          } else chips.appendChild(opt('fl-chip', shortName(n2.name), countIn(n2), p2));
+        });
+        grp.appendChild(chips);
+      }
+      col.appendChild(grp);
+    });
+  }
+  function applyFilter(f) {
+    state.f = f; closeFilter(); renderGallery(true);
+    var g = $('#page-cat'); window.scrollTo(0, 0);
+  }
+  flBody.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'all') return applyFilter(null);
+    if (b.dataset.m) return showModel(findModel(b.dataset.m), true);
+    if (b.dataset.path) return applyFilter({ m: flStep, path: JSON.parse(b.dataset.path) });
+  });
+  $('#filter-back').addEventListener('click', showModels);
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-filter]')) openFilter();
+    if (e.target.closest('[data-close-filter]')) closeFilter();
+    if (e.target.closest('[data-clear-filter]')) applyFilter(null);
+  });
 
   var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
     ents.forEach(function (en) {
@@ -396,8 +511,11 @@
   function renderGallery(animate) {
     var list = currentList(), g = $('#gallery');
     g.innerHTML = '';
-    var label = state.sel.length ? shortName(state.sel[state.sel.length - 1]) : TOP_NAMES[state.top];
+    var f = state.f, md = f ? findModel(f.m) : null, label = TOP_NAMES[state.top];
+    if (md) label = (md.code ? 'Modelo ' + md.code : md.name) + (f.path.length ? ' · ' + shortName(f.path[f.path.length - 1]) : '');
     $('#cat-title').textContent = label;
+    $('#filter-clear').hidden = !md;
+    $('#filter-btn').classList.toggle('on', !!md);
     $('#count').innerHTML = list.length + '<small>' + (list.length === 1 ? 'produto' : 'produtos') + '</small>';
     if (state.top === 'maquinas') {
       var grid = document.createElement('div'); grid.className = 'grid';
@@ -599,6 +717,7 @@
     if (!av.hidden) closeApply(false);
     else if (!pd.hidden) closeProduct(false);
     else if (!search.hidden) closeSearch();
+    else if (!fl.hidden) { if (flStep !== 'models') showModels(); else closeFilter(); }
   });
 
   /* ------------------------------------------------------------------
@@ -611,10 +730,10 @@
     if (!pid && !pd.hidden) closeProduct(true);
     var top = byTop[base] ? base : null;
     if (top !== state.top || isPop === 'init') {
-      closeSearch();
-      state.top = top; state.sel = [];
+      closeSearch(); closeFilter();
+      state.top = top; state.f = null;
       $('#page-home').hidden = !!top; $('#page-cat').hidden = !top;
-      if (top) { Belt.stop(); renderCatbar(); renderGallery(true); window.scrollTo(0, 0); document.title = 'ZHOU · ' + TOP_NAMES[top]; }
+      if (top) { Belt.stop(); renderGallery(true); window.scrollTo(0, 0); document.title = 'ZHOU · ' + TOP_NAMES[top]; }
       else { Belt.start(); document.title = 'ZHOU · Catálogo'; }
     }
     if (pid && pd.hidden && products[+pid]) openProduct(products[+pid], null);

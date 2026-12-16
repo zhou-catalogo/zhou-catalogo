@@ -43,9 +43,14 @@
       </button>
         <a class="topbar-logo" href="#/" aria-label="Página inicial"><img src="assets/logo-claro.png" alt="ZHOU"></a>
     </header>
-    <nav class="catbar" id="catbar" aria-label="Subcategorias"></nav>
     <div class="cat-head">
-      <h2 class="cat-title" id="cat-title"></h2>
+      <button class="filter-btn" id="filter-btn" type="button" data-open-filter aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtrar</span>
+      </button>
+      <div class="cat-titles">
+        <h2 class="cat-title" id="cat-title"></h2>
+        <button class="filter-clear" id="filter-clear" type="button" data-clear-filter hidden>Limpar filtro <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
       <div class="count" id="count" aria-live="polite"></div>
     </div>
     <div class="gallery" id="gallery"></div>
@@ -60,6 +65,18 @@
   </div>
   <img class="footer-symbol" src="assets/simbolo-claro.png" alt="周 ZHOU">
 </footer>
+
+<!-- Página de filtro (modelo → subcategorias) -->
+<div class="filter" id="filter" hidden role="dialog" aria-label="Filtrar produtos">
+  <div class="filter-inner">
+    <div class="filter-head">
+      <button class="filter-back" id="filter-back" type="button" aria-label="Voltar aos modelos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Modelos</span></button>
+      <div class="filter-heading"><h2 id="filter-title"></h2><p id="filter-sub"></p></div>
+      <button class="close-btn close-btn--dark" type="button" aria-label="Fechar filtro" data-close-filter><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <div class="filter-body" id="filter-body"></div>
+  </div>
+</div>
 
 <!-- Janela de pesquisa -->
 <div class="search" id="search" hidden role="dialog" aria-label="Pesquisar produtos">
