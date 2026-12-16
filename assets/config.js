@@ -29,10 +29,34 @@ window.ZHOU_CONFIG = {
   /* Carrinho: cores que o visitante pode escolher em cada máquina/equipamento.
      Produtos com fotos coloridas (dados/cores.js) usam as cores das fotos.
      porCategoria: número da seção da base → cores. porModelo: código do produto → cores. padrao: todo o resto. */
+  /* Filtro "Escolha o modelo": produtos sem código entram na seção do mesmo tipo.
+     Quando não existe seção do mesmo tipo, vão para a indicada aqui (tipo → seção). */
+  secaoSemCodigo: {
+    "Pesos livres": "Barras, puxadores e presilhas",
+    "Painel acústico": "Painel de parede PS",
+    "Lâmina decorativa e painel cristal de carbono": "Chapa de mármore UV"
+  },
+
   coresCarrinho: {
     padrao: ["champagne", "preta", "vermelha", "branca"],
-    porCategoria: { "1.3.5.1": ["champagne", "cromada"] },
-    porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"] }
+    /* lista vazia [] = produto sem opção de cor (acessórios) */
+    porCategoria: {
+      "1.3.5.1": ["champagne", "cromada"],   // barras olímpicas e especiais
+      "1.3.5.2": ["champagne", "cromada"],   // barras fixas
+      "1.3.5.3": [],                         // puxadores e acessórios de cabo
+      "1.3.5.4": [],                         // presilhas
+      "1.3.6": [],                           // pesos livres (halteres, anilhas e barras abaixo)
+      "1.3.7.7": [],                         // acessórios e peças de pilates
+      "1.3.9": []                            // acessórios
+    },
+    /* pelo começo do nome do produto (vale mais que a categoria) */
+    porNome: [
+      ["Halteres", ["preta-dourada", "cromada"]],
+      ["Anilha bumper", []],
+      ["Anilha", ["preta-dourada", "cromada"]],
+      ["Barra", ["champagne", "cromada"]]
+    ],
+    porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"], "HAI48": [] }
   },
 
   /* Colunas da base que NÃO aparecem no site (uso interno). */

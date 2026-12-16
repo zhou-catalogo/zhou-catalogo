@@ -215,17 +215,26 @@
   })();
   var COLORED = products.filter(function (p) { return p.colors; });
   /* cores que o visitante pode escolher para o carrinho (todas as máquinas e equipamentos) */
+  var TEXTURAS = window.ZHOU_TEXTURAS || {};
   function optsOf(p) {
-    if (p.top !== 'maquinas') return null;
-    if (p.colors) return p.colors;
-    if (p._opts) return p._opts;
+    if (p._opts !== undefined) return p._opts;
+    if (p.top !== 'maquinas') {
+      /* pedras flexíveis: cores ou estampas do catálogo (quadradinho = recorte do catálogo) */
+      var tx = p.variants.length === 1 && TEXTURAS[p.main.key];
+      p._optKind = tx ? tx.tipo : null;
+      p._opts = tx ? tx.op.map(function (o) { return { k: o[0], name: o[1], img: null, chip: imgS(o[2]) }; }) : null;
+      return p._opts;
+    }
+    if (p.colors) return (p._opts = p.colors);
     var cc = CFG.coresCarrinho || {}, list = null, mdl = String(p.main.model || '').split(/\s/)[0];
     if (cc.porModelo && cc.porModelo[mdl]) list = cc.porModelo[mdl];
+    if (!list && cc.porNome) for (var i = 0; i < cc.porNome.length; i++) if (p.title.indexOf(cc.porNome[i][0]) === 0) { list = cc.porNome[i][1]; break; }
     if (!list && cc.porCategoria) p.path.forEach(function (seg) { var n = secNum(seg); if (cc.porCategoria[n]) list = cc.porCategoria[n]; });
     list = list || cc.padrao || ['champagne', 'preta', 'vermelha', 'branca'];
-    p._opts = list.map(function (k) { return { k: k, name: CORES.nomes[k] || k, img: null }; });
+    p._opts = list.length ? list.map(function (k) { return { k: k, name: CORES.nomes[k] || k, img: null }; }) : null;
     return p._opts;
   }
+  function optLabel(p) { return p._optKind === 'estampa' ? 'Estampa' : 'Cor'; }
   function imgOf(p, ci) { if (!p.colors) return p.main.sample; return p.colors[ci == null ? (p._ci || 0) : ci].img; }
   function aspOf(p, ci) { if (!p.colors) return p.main.sampleAsp; return p.colors[ci == null ? (p._ci || 0) : ci].asp; }
   /* quadradinhos de cor das máquinas (cores lisas, não fotos) */
@@ -233,7 +242,7 @@
     // dentro do card (que já é um botão) os quadradinhos são <span role=button>
     var tag = inButton ? 'span' : 'button', attr = inButton ? ' role="button" tabindex="0"' : ' type="button"';
     return '<' + (inButton ? 'span' : 'div') + ' class="swatches swatches--cor ' + (cls || '') + '">' + (list || p.colors).map(function (c, k) {
-      return '<' + tag + attr + ' class="sw sw--cor sw-' + c.k + (k === ci ? ' sel' : '') + '" data-c="' + k + '" title="' + esc(c.name) + '" aria-label="Cor: ' + esc(c.name) + '"></' + tag + '>';
+      return '<' + tag + attr + ' class="sw sw--cor ' + (c.chip ? 'sw--tx' : 'sw-' + c.k) + (k === ci ? ' sel' : '') + '" data-c="' + k + '" title="' + esc(c.name) + '" aria-label="' + (c.chip ? optLabel(p) : 'Cor') + ': ' + esc(c.name) + '"' + (c.chip ? ' style="background-image:url(' + c.chip + ')"' : '') + '></' + tag + '>';
     }).join('') + '</' + (inButton ? 'span' : 'div') + '>';
   }
 
@@ -528,14 +537,18 @@
     $('#filter-sub').textContent = 'Escolha o modelo';
     flBody.innerHTML = ''; flBody.className = 'filter-body filter-body--models';
     var secs = [], secIdx = {}, noCode = [];
+    function sec(name) { if (!secIdx[name]) { secIdx[name] = { name: name, items: [] }; secs.push(secIdx[name]); } return secIdx[name]; }
     MODELS[state.top].forEach(function (md) {
       if (!md.code) { noCode.push(md); return; }
-      if (!secIdx[md.type]) { secIdx[md.type] = { name: md.type, items: [] }; secs.push(secIdx[md.type]); }
-      secIdx[md.type].items.push(md);
+      sec(md.type).items.push(md);
     });
-    secs.forEach(function (s) { s.n = s.items.reduce(function (a, m) { return a + m.list.length; }, 0); s.items.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); });
+    /* produtos sem código entram na seção do mesmo tipo (ou na indicada em config.js), pelo nome do produto */
+    var dest = CFG.secaoSemCodigo || {};
+    noCode.forEach(function (md) { md.noCodeSec = secIdx[md.type] ? md.type : (dest[md.type] && secIdx[dest[md.type]] ? dest[md.type] : md.type); sec(md.noCodeSec); });
+    secs.forEach(function (s) { s.items.sort(function (a, b) { return a.code < b.code ? -1 : 1; }); });
+    noCode.forEach(function (md) { secIdx[md.noCodeSec].items.push(md); });
+    secs.forEach(function (s) { s.n = s.items.reduce(function (a, m) { return a + m.list.length; }, 0); });
     secs.sort(function (a, b) { return b.n - a.n; });
-    if (noCode.length) secs.push({ name: 'Produtos sem código de modelo', items: noCode });
     var i = 0;
     var all = document.createElement('button'); all.type = 'button'; all.className = 'fl-all' + (!state.f ? ' sel' : '');
     all.innerHTML = '<span>Ver todos</span><small>' + countTxt(byTop[state.top].length) + '</small>';
@@ -793,7 +806,7 @@
     var specs = [];
     if (p.variants.length > 1) specs.push([p.colorCol === 'Nome (PT)' ? 'Cor' : 'Cor / textura', v.label]);
     var opts = optsOf(p), oi = opts ? Math.min(p._ci || 0, opts.length - 1) : 0;
-    if (opts) specs.push(['Cor', opts[oi].name]);
+    if (opts) specs.push([optLabel(p), opts[oi].name]);
     specs = specs.concat(specsOf(v.f, v.header, p.variants.length > 1 ? [p.colorCol] : null));
     $('#pd-specs').innerHTML = specs.map(function (s) {
       var val = Array.isArray(s[1]) ? s[1].map(esc).join('<br>') : esc(s[1]);
@@ -808,8 +821,10 @@
       }).join('');
     } else if (opts) {
       sw.hidden = false;
-      var note = !p.colors && oi > 0 ? '<p class="sw-note">A foto mostra a cor ' + esc(opts[0].name.toLowerCase()) + '. O produto é fabricado na cor escolhida.</p>' : '';
-      sw.innerHTML = colorSw(p, oi, 'swatches--pd', false, opts) + '<p class="sw-name">' + esc(opts[oi].name) + '</p>' + note;
+      var note = p._optKind === 'cor' ? '<p class="sw-note">' + opts.length + ' cores no catálogo. A foto mostra a textura; o produto vem na cor escolhida.</p>' :
+        p._optKind === 'estampa' ? '<p class="sw-note">' + opts.length + ' estampas no catálogo. Escolha pelo código.</p>' :
+        !p.colors && oi > 0 ? '<p class="sw-note">A foto mostra a cor ' + esc(opts[0].name.toLowerCase()) + '. O produto é fabricado na cor escolhida.</p>' : '';
+      sw.innerHTML = colorSw(p, oi, 'swatches--pd' + (p._optKind ? ' swatches--tx' + (opts.length > 30 ? ' swatches--many' : '') : ''), false, opts) + '<p class="sw-name">' + (p._optKind === 'estampa' ? 'Estampa ' : '') + esc(opts[oi].name) + '</p>' + note;
     } else { sw.hidden = true; sw.innerHTML = ''; }
     fillOrder();
   }
@@ -893,7 +908,7 @@
       if (opts) { for (var i = 0; i < opts.length; i++) if (opts[i].k === it.c) ci = i; color = opts[ci].name; }
       else if (p.variants.length > 1) color = v.label;
       var img = p.colors ? p.colors[ci].img : v.sample;
-      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, floor: p.top !== 'maquinas' };
+      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, floor: p.top !== 'maquinas', clabel: p._optKind === 'estampa' ? 'Estampa' : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
     }
     /* botões do carrinho nas faixas de topo (todas as páginas) */
     var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>';
@@ -932,7 +947,7 @@
           '<button type="button" class="ci-img" data-open-item aria-label="Abrir ' + esc(f.p.title) + '"><img alt="" src="' + imgT(f.img) + '"></button>' +
           '<div class="ci-body"><p class="ci-title">' + esc(f.p.title) + '</p>' +
           '<p class="ci-meta">' + esc([m ? 'Modelo ' + m : '', shortName(f.p.path[f.p.path.length - 1])].filter(Boolean).join(' · ')) + '</p>' +
-          (f.color ? '<p class="ci-color">' + (f.floor ? 'Cor / textura: ' : 'Cor: ') + '<strong>' + esc(f.color) + '</strong></p>' : '') +
+          (f.color ? '<p class="ci-color">' + (f.clabel + ': ') + '<strong>' + esc(f.color) + '</strong></p>' : '') +
           (f.floor ? '<p class="ci-note">Quantidade a definir com o responsável</p>' :
             '<div class="qty qty--sm" data-qty><button type="button" class="qty-btn" data-step="-1" aria-label="Diminuir">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="999" value="' + it.q + '" aria-label="Quantidade"><button type="button" class="qty-btn" data-step="1" aria-label="Aumentar">+</button><span class="qty-unit">' + (it.q === 1 ? 'unidade' : 'unidades') + '</span></div>') +
           '</div><button type="button" class="ci-del" aria-label="Remover do carrinho"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
@@ -1036,7 +1051,7 @@
         doc.text(meta, tx, ty); ty += meta.length * 4.4 + 2;
         doc.setFontSize(10.5); doc.setTextColor.apply(doc, INK);
         function kv(k, v) { doc.setFont('helvetica', 'bold'); doc.text(k, tx, ty); var kw = doc.getTextWidth(k) + 2; doc.setFont('helvetica', 'normal'); var vl = doc.splitTextToSize(pdfTxt(v), tw - kw); doc.text(vl, tx + kw, ty); ty += vl.length * 4.8 + 0.6; }
-        if (f.color) kv(f.floor ? 'Cor / textura:' : 'Cor:', f.color);
+        if (f.color) kv(f.clabel + ':', f.color);
         kv('Quantidade:', f.floor ? 'a definir com o responsável' : it.q + (it.q === 1 ? ' unidade' : ' unidades'));
         y = Math.max(y + box, ty) + 4;
         // detalhes técnicos

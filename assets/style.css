@@ -283,6 +283,10 @@ body.filtering{overflow:hidden}
 .swatches--card .sw{width:18px;height:18px;border-radius:3px}
 .swatches--pd{justify-content:center;gap:10px}
 .swatches--pd .sw{width:34px;height:34px}
+.swatches--tx{flex-wrap:wrap;max-width:440px;margin-inline:auto}
+.sw--tx{background-size:cover;background-position:center}
+.swatches--many{gap:6px;max-height:232px;overflow-y:auto;padding:4px;scrollbar-width:thin}
+.swatches--many .sw{width:28px;height:28px}
 .sw-name{flex-basis:100%;margin:2px 0 0;text-align:center;font-size:15px;font-weight:500;color:var(--dark)}
 
 /* destaque no topo de Máquinas: produto à esquerda, frase à direita */
