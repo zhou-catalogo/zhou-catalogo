@@ -390,7 +390,7 @@
      Um produto com variações de cor, as cores passando para o lado sozinhas, e uma frase ao lado.
      ------------------------------------------------------------------ */
   function featuredFor(md) {
-    if (md) { for (var i = 0; i < md.list.length; i++) if (md.list[i].colors) return md.list[i]; return null; }
+    if (md) { for (var i = 0; i < md.list.length; i++) if (md.list[i].colors && md.list[i].colors.length > 1) return md.list[i]; return null; }
     var want = norm(CFG.destaqueCores || '');
     for (var j = 0; j < COLORED.length; j++) if (want && norm(COLORED[j].main.model) === want) return COLORED[j];
     for (var k = 0; k < COLORED.length; k++) if (COLORED[k].colors.length > 2) return COLORED[k];

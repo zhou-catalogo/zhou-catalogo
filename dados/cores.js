@@ -16,7 +16,9 @@ window.ZHOU_CORES = {
 "bronze": "Bronze",
 "dourado": "Dourado",
 "cinza-escuro": "Cinza escuro",
-"mostarda": "Amarelo mostarda"
+"mostarda": "Amarelo mostarda",
+"branca-pura": "Branca",
+"azul": "Azul"
 },
 "produtos": {
 "1. Máquinas e equipamentos>1.2 Cardio>1.2.2 Bicicletas (ergométricas, spinning, air bike)|AB2008|Air bike|1": {
@@ -978,6 +980,8 @@ window.ZHOU_CORES = {
 0.763
 ]
 ]
-}
+},
+"1. Máquinas e equipamentos>1.4 Wellness e estética corporal|s/ código|Body shaping roller|1": {"base": "branca-pura", "cores": []},
+"1. Máquinas e equipamentos>1.4 Wellness e estética corporal|GD575A|Zerobody cryo (5 degree) dry floatation bed|1": {"base": "preta", "cores": [["branca-pura", "GD575A-branca-pura", 0.75], ["azul", "GD575A-azul", 0.75]]}
 }
 };
