@@ -52,7 +52,7 @@ window.ZHOU_CONFIG = {
     /* pelo começo do nome do produto (vale mais que a categoria) */
     porNome: [
       ["Bola de pilates", ["bege", "bronze", "dourado", "cinza-escuro", "preto"]],
-      ["Faixas elásticas", ["bege", "marrom-escuro", "cinza-escuro", "mostarda", "marrom-claro", "preto"]],
+      ["Faixas de alongamento", ["bege", "marrom-escuro", "cinza-escuro", "mostarda", "marrom-claro", "preto"]],
       ["Tapete antiderrapante", ["marrom-escuro", "bege", "preto"]],
       ["Halteres", ["preta-dourada", "cromada"]],
       ["Anilha bumper", []],
@@ -60,8 +60,42 @@ window.ZHOU_CONFIG = {
       ["Barra", ["champagne", "cromada"]]
     ],
     /* produtos cuja foto já mostra todas as cores (o aviso muda) */
-    fotoComTodas: ["Bola de pilates", "Faixas elásticas", "Tapete antiderrapante", "Tapete de yoga PVC"],
+    fotoComTodas: ["Bola de pilates", "Faixas de alongamento", "Tapete antiderrapante", "Tapete de yoga PVC"],
     porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"], "HAI48": [], "HAI24A": [], "HAI24B": [] }
+  },
+
+  /* Produtos repetidos que NÃO aparecem no site (decisão do Matheus, 17/12). Chave = seções|Modelo|Nome (PT)|ocorrência. */
+  produtosOcultos: [
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|SRP01PM-1|Reformer de pilates com meia torre|1",  // SRP01PM-1
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.1 Reformers|SRP01PM|Reformer de pilates em nogueira|1",  // SRP01PM (reformer em nogueira)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.4 Chairs|s/ código|Combo chair clássica|2",  // Combo chair clássica (2ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|s/ código|Molas|2",  // Molas (2ª)
+    "1. Máquinas e equipamentos>1.2 Cardio>1.2.2 Bicicletas (ergométricas, spinning, air bike)|SCM15|Bike de spinning magnética|1",  // SCM15
+    "1. Máquinas e equipamentos>1.2 Cardio>1.2.2 Bicicletas (ergométricas, spinning, air bike)|SCX06|Bike de spinning magnética|2",  // SCX06 (2ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.1 Reformers|SRPF06|Reformer de alumínio (footbar deslizante)|1",  // SRPF06 (1ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.5 Barrels, spine correctors e similares|SRP11-IT|IT ladder barrel|2",  // SRP11-IT (2ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|s/ código|Sitting box (caixa)|3",  // Sitting box (3ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|s/ código|Alça de pé|1",  // Alça de pé (1ª)
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|s/ código|Alça de pé|2"  // Alça de pé (2ª)
+  ],
+
+  /* Títulos corrigidos (a tradução original não batia com o produto da foto). Chave → novo título. */
+  titulos: {
+    "1. Máquinas e equipamentos>1.1 Máquinas por grupo muscular>1.1.1 Peito|HAI21|Voador pequeno (peck deck)|1": "Estação de polias duplas (crossover compacto)",
+    "1. Máquinas e equipamentos>1.1 Máquinas por grupo muscular>1.1.1 Peito|HAI24|Voador grande (peck deck)|1": "Crossover grande (polias duplas)",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|DB40|Barra olímpica especial 2\"x72\" (formato a confirmar)|1": "Barra hexagonal (trap bar) 2\"x72\"",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|DB30|Barra olímpica curta 2\"x34\"|1": "Barra aberta de tríceps / hammer 2\"x34\"",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AJ03|Barra fixa CPU com logo LifeFitness|1": "Barra fixa CPU (reta e W)",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AJ10|Barra fixa CPU com logo Technogym|1": "Barra fixa CPU (10–50 kg)",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.3 Puxadores e acessórios de cabo|DB11|Pegador em U 28\"|1": "Corda de tríceps dupla 28\"",
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.7 Pilates>1.3.7.7 Acessórios, peças e reposição|s/ código|Faixas elásticas (várias resistências)|1": "Faixas de alongamento em tecido"
+  },
+
+  /* Fichas corrigidas (texto da ficha trocado no site). Chave → { coluna: novo texto }. */
+  fichas: {
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AJ01|Barra fixa CPU|1": { "Especificações (conforme ficha)": "Peso: 10/15/20/25/30/35/40/45/50 kg" },
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AJ03|Barra fixa CPU com logo LifeFitness|1": { "Especificações (conforme ficha)": "Peso: 10/15/20/25/30/35/40/45/50 kg" },
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AJ10|Barra fixa CPU com logo Technogym|1": { "Especificações (conforme ficha)": "Peso: 10/15/20/25/30/35/40/45/50 kg" }
   },
 
   /* Colunas da base que NÃO aparecem no site (uso interno). */

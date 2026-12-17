@@ -61,7 +61,8 @@
   /* ------------------------------------------------------------------
      1. Ler a base .md
      ------------------------------------------------------------------ */
-  var rows = [];
+  var rows = [], OCULTOS = {}, TITULOS = CFG.titulos || {};
+  (CFG.produtosOcultos || []).forEach(function (k) { OCULTOS[k] = 1; });
   (function parse() {
     var lines = MD.split(/\r?\n/), path = [], header = null, seen = {};
     for (var i = 0; i < lines.length; i++) {
@@ -81,7 +82,10 @@
       var key = k + '|' + seen[k];
       var im = IMG[key];
       if (!im || !header) continue;                // sem imagem: não entra no site
+      if (OCULTOS[key]) continue;                  // repetido escondido (config.js produtosOcultos)
       var f = {}; header.forEach(function (hname, j) { f[hname] = cells[j] || ''; });
+      if (TITULOS[key]) f['Nome (PT)'] = TITULOS[key]; // título corrigido (config.js titulos)
+      var fx = (CFG.fichas || {})[key]; if (fx) Object.keys(fx).forEach(function (h) { f[h] = fx[h]; }); // ficha corrigida (config.js fichas)
       rows.push({ key: key, path: p, header: header, f: f, img: im });
     }
   })();
@@ -143,6 +147,8 @@
       part = part.trim(); if (!part) return;
       var m = /^([^:]{2,40}?)\s*:\s*(.+)$/.exec(part);
       var row = (m && m[1].indexOf(',') < 0 && !/certified/i.test(m[1])) ? [cap(m[1].trim()), m[2].trim()] : ['', cap(part)];
+      // valor solto que é só medida (ex.: "229X59X39CM") ganha o rótulo "Medidas"
+      if (!row[0] && /^\d[\d.,]*\s*(mm|cm|m)?(\s*[x*×]\s*\d[\d.,]*\s*(mm|cm|m)?){1,2}$/i.test(part)) row[0] = 'Medidas';
       // listas "(1) ... (2) ..." viram linhas
       var lst = row[1].split(/\s*(?=\(\d{1,2}\)\s*)/);
       if (lst.length > 2) row[1] = lst.map(function (s) { return s.trim(); }).filter(Boolean);
