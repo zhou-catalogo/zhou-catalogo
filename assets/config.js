@@ -17,6 +17,9 @@ window.ZHOU_CONFIG = {
   gruposDeCor: [
     { secao: "2.1.1", titulo: "Piso SPC autoadesivo", corDe: "Material / textura" },
     { secao: "2.1.2", titulo: "Piso SPC de encaixe (click)", corDe: "Material / textura" },
+    { secao: "2.3.1", titulo: "Piso de borracha amadeirado e liso", corDe: "Material / textura" },
+    { secao: "2.3.2", titulo: "Piso de borracha com grânulos coloridos", corDe: "Material / textura" },
+    { secao: "2.3.3", titulo: "Piso de borracha multicolorido", corDe: "Material / textura" },
     { secao: "3.1.2", titulo: "Painel PS – acabamentos", corDe: "Textura / cor" },
     { secao: "3.4", agruparPor: "Linha", titulo: "Chapa de mármore UV – {grupo}", corDe: "Textura" },
     { secao: "3.8.3", titulo: "Chapa folheada a ouro (gilded)", corDe: "Nome (PT)" }

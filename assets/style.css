@@ -448,3 +448,21 @@ body.tema-escuro .product-cat{color:#E5D49A}
 .sw-azul{background:#27358E}
 
 .ft-title .ln{white-space:nowrap}
+
+/* ---------- Fotos extras (setas para passar: ex. grama sintética → enchimentos) ---------- */
+.ph{position:absolute;inset:0;pointer-events:none;z-index:2}
+.ph[hidden]{display:none}
+.ph-nav{pointer-events:auto;position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(var(--dark-rgb),.35);background:rgba(var(--bg-rgb),.82);color:var(--dark);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,border-color .2s}
+.ph-nav:hover{border-color:var(--gold);background:rgba(var(--bg-rgb),.95)}
+.ph-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ph-prev{left:8px}.ph-next{right:8px}
+.ph-cap{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);margin:0;padding:3px 12px;border-radius:20px;background:rgba(var(--bg-rgb),.82);font-size:12px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.ph-dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}
+.ph-dots span{width:7px;height:7px;border-radius:50%;background:rgba(var(--dark-rgb),.35)}
+.ph-dots span.on{background:var(--gold)}
+.ph--row .ph-nav{width:34px;height:34px}
+.ph--row .ph-prev{left:auto;right:48px;top:auto;bottom:10px;transform:none}
+.ph--row .ph-next{top:auto;bottom:10px;transform:none}
+.ph--row .ph-cap{left:auto;right:92px;bottom:15px;transform:none}
+.ph--row .ph-dots{left:auto;right:12px;bottom:auto;top:10px;width:auto}
+.prow-app img.app--foto{object-fit:contain;background:rgba(var(--dark-rgb),.08)}

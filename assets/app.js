@@ -76,13 +76,14 @@
   var OPC = {};
   (function () {
     var at = MD.search(/^# 6\.\s/m); if (at < 0) return;
-    var head = null, lines = MD.slice(at).split(/\r?\n/);
+    var head = null, headRaw = null, lines = MD.slice(at).split(/\r?\n/);
     for (var i = 1; i < lines.length; i++) {
       var ln = lines[i];
       if (/^# /.test(ln)) break;
       if (ln.indexOf('|') !== 0 || /^\|\s*-/.test(ln)) continue;
       var c = ln.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(function (x) { return x.trim(); });
-      if (!head) { head = c.map(norm); continue; }
+      /* a seção pode ter várias tabelas: cada linha seguida de |---| é um cabeçalho novo */
+      if (!head || /^\|\s*-/.test(lines[i + 1] || '')) { head = c.map(norm); headRaw = c; continue; }
       var o = {}; head.forEach(function (h, j) { o[h] = c[j] || ''; });
       var vazio = function (x) { return !x || /^[—\-\s]*$/.test(x); };
       var ac = vazio(o.acabamentos) || /^sem mudan/i.test(o.acabamentos) ? null : o.acabamentos.split(/\s*;\s*/);
@@ -90,6 +91,19 @@
         /* dois acabamentos = dois produtos: o da foto original (com peso emborrachado) e o irmão inteiramente cromado */
         acabEmb: ac && ac.length === 2 ? ac.filter(function (x) { return /emborrach/i.test(x); })[0] : null,
         acabCrom: ac && ac.length === 2 ? ac.filter(function (x) { return !/emborrach/i.test(x); })[0] : null };
+      /* outras colunas (ex.: Modelo de base, Medidas, Espessura, Enchimento, Granulometria) viram seletores obrigatórios */
+      var ex = [];
+      head.forEach(function (h, j) {
+        if (/^(modelo|nome \(pt\)|pesos|acabamentos|cor|observacao)$/.test(h) || vazio(c[j])) return;
+        ex.push([headRaw[j], c[j].split(/\s*;\s*/)]);
+      });
+      if (ex.length) reg.extras = ex;
+      /* "CYTY-A1 a CYTY-A8": vale para toda a faixa de códigos */
+      var fx = /^(.*?)(\d+)\s+a\s+(.*?)(\d+)$/.exec(o.modelo || '');
+      if (fx && fx[1] === fx[3] && +fx[4] >= +fx[2] && +fx[4] - +fx[2] < 200) {
+        for (var n = +fx[2]; n <= +fx[4]; n++) OPC['m:' + fx[1] + (fx[2].length > 1 ? ('000' + n).slice(-fx[2].length) : n)] = reg;
+        continue;
+      }
       OPC[/^s\/\s*c[oó]digo/i.test(o.modelo) ? 'n:' + o['nome (pt)'] : 'm:' + o.modelo] = reg;
     }
   })();
@@ -226,7 +240,10 @@
       var variant = {
         key: r.key, model: modelOf(r.f), f: r.f, header: r.header,
         sample: r.img[0][0], sampleAsp: r.img[0][1], app: r.img[1] ? r.img[1][0] : null,
-        pesos: r.opc && r.opc.pesos, acab: r.acab || null, corTxt: r.opc && r.opc.cor
+        pesos: r.opc && r.opc.pesos, acab: r.acab || null, corTxt: r.opc && r.opc.cor,
+        extras: r.opc && r.opc.extras || null,
+        /* fotos extras (dados/imagens.js, 3ª entrada em diante: [id, proporção, legenda]) */
+        fotos: r.img.slice(2).map(function (x) { return { img: x[0], asp: x[1], cap: x[2] || '' }; })
       };
       if (g) {
         var gval = g.agruparPor ? r.f[g.agruparPor] : '';
@@ -236,7 +253,7 @@
           products.push(groups[gk]);
         }
         var lab = r.f[g.corDe] || r.f['Nome (PT)'] || '';
-        lab = lab.replace(/^.*?\s[–-]\s/, '').replace(/^SPC\s*\/\s*/, '');
+        lab = lab.replace(/^.*?\s[–-]\s/, '').replace(/^(SPC|Borracha)\s*\/\s*/, '');
         variant.label = lab.charAt(0).toUpperCase() + lab.slice(1);
         groups[gk].variants.push(variant);
       } else {
@@ -745,7 +762,10 @@
     var v = p.variants[p._vi];
     r.innerHTML = sw +
       '<div class="prow-sample"><div class="img"><img class="sample" alt="' + esc(p.title) + '"></div><div class="prow-name">' + esc(p.title) + '</div><div class="prow-model">' + esc(v.label || v.model || '') + '</div></div>' +
-      '<div class="prow-app"><img class="app" alt="Aplicação: ' + esc(p.title) + '"></div>';
+      '<div class="prow-app"><img class="app" alt="Aplicação: ' + esc(p.title) + '">' + (v.fotos && v.fotos.length ?
+        '<div class="ph ph--row"><button type="button" class="ph-nav ph-prev" data-rph="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+        '<button type="button" class="ph-nav ph-next" data-rph="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>' +
+        '<p class="ph-cap">Aplicação</p><div class="ph-dots">' + [0].concat(v.fotos).map(function (f, k) { return '<span class="' + (k ? '' : 'on') + '"></span>'; }).join('') + '</div></div>' : '') + '</div>';
     Array.prototype.forEach.call(r.querySelectorAll('.sw'), function (b) { b.style.backgroundImage = 'url(' + imgS(p.variants[+b.dataset.v].sample) + ')'; });
     lazy(r.querySelector('img.sample'), imgT(v.sample));
     if (v.app != null) lazy(r.querySelector('img.app'), imgG(v.app));
@@ -783,6 +803,15 @@
     var sw = e.target.closest('.sw');
     if (sw && sw.dataset.c != null) { setCardColor(sw.closest('.card'), +sw.dataset.c); return; }
     if (sw) { setRowVariant(sw.closest('.prow'), +sw.dataset.v); return; }
+    var rb = e.target.closest('[data-rph]');
+    if (rb) {   // fotos extras na área da aplicação (ex.: enchimentos da grama sintética)
+      var row = rb.closest('.prow'), vv = row._p.variants[row._p._vi || 0], list = [{ img: vv.app, cap: 'Aplicação' }].concat(vv.fotos), n = list.length;
+      row._ph = ((row._ph || 0) + (+rb.dataset.rph) + n) % n;
+      var ai = row.querySelector('img.app'); ai.classList.toggle('app--foto', row._ph > 0); crossfade(ai, imgG(list[row._ph].img));
+      row.querySelector('.ph-cap').textContent = list[row._ph].cap;
+      Array.prototype.forEach.call(row.querySelectorAll('.ph-dots span'), function (d, k) { d.classList.toggle('on', k === row._ph); });
+      return;
+    }
     var c = e.target.closest('.card, .prow-sample, .prow-app');
     if (!c) return;
     var host = c.classList.contains('card') ? c : c.closest('.prow');
@@ -838,7 +867,7 @@
   function openProduct(p, fromEl, ci) {
     if (p.colors && ci != null) p._ci = ci;
     if (!p.colors) p._ci = 0;
-    cur = { p: p, vi: p._vi || 0, q: 1, w: null };
+    cur = { p: p, vi: p._vi || 0, q: 1, w: null, x: {}, ph: 0 };
     pickedEl = fromEl || null;
     if (pickedEl) pickedEl.classList.add('picked');
     var delay = reduceMQ.matches ? 0 : 170;
@@ -862,8 +891,17 @@
     var p = cur.p, v = p.variants[cur.vi], img = $('#pd-img');
     img.classList.remove('loaded');
     img.onload = function () { img.classList.add('loaded'); };
-    img.src = imgG(p.colors ? imgOf(p) : v.sample); img.alt = p.title;
+    /* fotos extras (ex.: grama sintética → os dois enchimentos): setas para passar */
+    var fotos = v.fotos && v.fotos.length ? [{ img: v.sample, cap: '' }].concat(v.fotos) : null;
+    if (!fotos) cur.ph = 0; else cur.ph = Math.min(cur.ph || 0, fotos.length - 1);
+    img.src = imgG(fotos ? fotos[cur.ph].img : p.colors ? imgOf(p) : v.sample); img.alt = p.title + (fotos && fotos[cur.ph].cap ? ' – ' + fotos[cur.ph].cap : '');
     if (img.complete) img.classList.add('loaded');
+    var ph = $('#pd-photos');
+    if (!ph) { ph = document.createElement('div'); ph.id = 'pd-photos'; ph.className = 'ph'; img.parentNode.appendChild(ph); }
+    ph.hidden = !fotos;
+    ph.innerHTML = fotos ? '<button type="button" class="ph-nav ph-prev" data-ph="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<button type="button" class="ph-nav ph-next" data-ph="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>' +
+      '<p class="ph-cap">' + esc(fotos[cur.ph].cap || 'Amostra') + '</p><div class="ph-dots">' + fotos.map(function (f, k) { return '<span class="' + (k === cur.ph ? 'on' : '') + '"></span>'; }).join('') + '</div>' : '';
     $('#pd-cat').textContent = TOP_NAMES[p.top] + ' · ' + shortName(p.path[p.path.length - 1]);
     $('#pd-title').textContent = p.title;
     $('#pd-model').textContent = v.model ? 'Modelo ' + v.model : '';
@@ -911,7 +949,16 @@
     var peso = ps ? '<label class="wsel" data-wsel><span class="qty-label">Peso</span><span class="wsel-box"><select class="wsel-input" id="pd-peso" aria-label="Peso">' +
       '<option value=""' + (cur.w ? '' : ' selected') + ' disabled>Escolha</option>' +
       ps.map(function (w) { return '<option' + (w === cur.w ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></span></label>' : '';
-    box.innerHTML = peso + qty + '<button type="button" class="add-btn" id="pd-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg><span>Adicionar ao carrinho</span></button>';
+    /* outras opções de compra da seção 6 (pisos de borracha: base, medidas, espessura; grama: enchimento, granulometria) */
+    var xs = p.variants[cur.vi].extras || [];
+    cur.x = cur.x || {};
+    var extra = xs.map(function (o, j) {
+      if (o[1].indexOf(cur.x[o[0]]) < 0) delete cur.x[o[0]];
+      return '<label class="wsel" data-wsel data-x="' + j + '"><span class="qty-label">' + esc(o[0]) + '</span><span class="wsel-box"><select class="wsel-input" aria-label="' + esc(o[0]) + '">' +
+        '<option value=""' + (cur.x[o[0]] ? '' : ' selected') + ' disabled>Escolha</option>' +
+        o[1].map(function (w) { return '<option' + (w === cur.x[o[0]] ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></span></label>';
+    }).join('');
+    box.innerHTML = peso + extra + qty + '<button type="button" class="add-btn" id="pd-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg><span>Adicionar ao carrinho</span></button>';
   }
   function qtyStep(wrap, d) {
     var inp = wrap.querySelector('.qty-input'), v = Math.max(1, Math.min(999, (parseInt(inp.value, 10) || 1) + d));
@@ -929,13 +976,25 @@
       var t = $('#toast'); if (t) { t.textContent = 'Escolha o peso antes de adicionar ao carrinho.'; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
       return;
     }
-    Cart.add({ k: v.key, c: opts ? opts[Math.min(p._ci || 0, opts.length - 1)].k : null, q: q, w: v.pesos ? cur.w : null });
+    var faltando = null;
+    (v.extras || []).forEach(function (o, j) { if (!faltando && !cur.x[o[0]]) faltando = j; });
+    if (faltando != null) {
+      var xl = $('#pd-order [data-x="' + faltando + '"]'); xl.classList.remove('need'); void xl.offsetWidth; xl.classList.add('need');
+      xl.querySelector('select').focus();
+      var t2 = $('#toast'); if (t2) { t2.textContent = 'Escolha ' + v.extras[faltando][0].toLowerCase() + ' antes de adicionar ao carrinho.'; t2.classList.add('show'); clearTimeout(t2._h); t2._h = setTimeout(function () { t2.classList.remove('show'); }, 3200); }
+      return;
+    }
+    var xo = null;
+    if (v.extras) { xo = {}; v.extras.forEach(function (o) { xo[o[0]] = cur.x[o[0]]; }); }
+    Cart.add({ k: v.key, c: opts ? opts[Math.min(p._ci || 0, opts.length - 1)].k : null, q: q, w: v.pesos ? cur.w : null, x: xo });
     add.classList.add('done'); add.querySelector('span').textContent = 'Adicionado ao carrinho';
     setTimeout(function () { add.classList.remove('done'); add.querySelector('span').textContent = 'Adicionar ao carrinho'; }, 1800);
   });
   $('#pd-order').addEventListener('change', function (e) {
     if (e.target.classList.contains('qty-input')) { cur.q = qtyStep(e.target.closest('[data-qty]'), 0); }
     if (e.target.id === 'pd-peso') { cur.w = e.target.value || null; e.target.closest('[data-wsel]').classList.remove('need'); }
+    var xl = e.target.closest('[data-x]');
+    if (xl && cur) { var o = cur.p.variants[cur.vi].extras[+xl.dataset.x]; cur.x[o[0]] = e.target.value || undefined; xl.classList.remove('need'); }
   });
   $('#pd-swatches').addEventListener('click', function (e) {
     var b = e.target.closest('.sw'); if (!b || !cur) return;
@@ -954,6 +1013,22 @@
     var rowsEl = document.querySelectorAll('.prow');
     for (var i = 0; i < rowsEl.length; i++) if (rowsEl[i]._p === cur.p) setRowVariant(rowsEl[i], cur.vi);
   });
+  $('#product').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ph]'); if (!b || !cur) return;
+    var v = cur.p.variants[cur.vi], n = (v.fotos || []).length + 1;
+    cur.ph = ((cur.ph || 0) + (+b.dataset.ph) + n) % n;
+    $('#pd-img').classList.remove('loaded'); setTimeout(fillProduct, reduceMQ.matches ? 0 : 140);
+  });
+  (function () {   // deslizar o dedo na foto do produto
+    var x0 = null, box = $('#pd-img').parentNode;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 == null || !cur) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      var v = cur.p.variants[cur.vi]; if (!v.fotos || !v.fotos.length || Math.abs(dx) < 40) return;
+      var n = v.fotos.length + 1; cur.ph = ((cur.ph || 0) + (dx < 0 ? 1 : -1) + n) % n;
+      $('#pd-img').classList.remove('loaded'); setTimeout(fillProduct, reduceMQ.matches ? 0 : 140);
+    }, { passive: true });
+  })();
   /* botão "Ver todos do modelo": fecha o produto e abre a categoria já filtrada pelo modelo dele */
   $('#pd-more').addEventListener('click', function () {
     if (!cur) return;
@@ -1006,7 +1081,8 @@
       else if (p.variants.length > 1) color = v.label;
       else if (v.corTxt) color = v.corTxt;
       var img = p.colors ? p.colors[ci].img : v.sample;
-      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, peso: v.pesos && it.w ? it.w : '', acab: v.acab || '', floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
+      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, peso: v.pesos && it.w ? it.w : '', acab: v.acab || '',
+        extras: (v.extras || []).filter(function (o) { return it.x && it.x[o[0]]; }).map(function (o) { return [o[0], it.x[o[0]]]; }), floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
     }
     /* botões do carrinho nas faixas de topo (todas as páginas) */
     var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>';
@@ -1022,7 +1098,7 @@
       '<header class="cart-head"><h2>Carrinho</h2><p class="cart-sub" id="cart-sub"></p>' +
       '<button class="close-btn close-btn--dark" type="button" aria-label="Fechar carrinho" data-close-cart><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>' +
       '<div class="cart-list" id="cart-list"></div>' +
-      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, modelos, categorias, acabamentos, cores, pesos e quantidades, sem preços. Envie para a ZHOU.</p>' +
+      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, modelos, categorias, opções escolhidas e quantidades, sem preços. Envie para a ZHOU.</p>' +
       '<button type="button" class="pdf-btn" id="cart-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Exportar PDF</span></button>' +
       '<button type="button" class="cart-clear" id="cart-clear">Esvaziar carrinho</button></footer></aside>';
     document.body.appendChild(el);
@@ -1048,6 +1124,7 @@
           (f.acab ? '<p class="ci-color">Acabamento: <strong>' + esc(f.acab) + '</strong></p>' : '') +
           (f.color ? '<p class="ci-color">' + (f.clabel + ': ') + '<strong>' + esc(f.color) + '</strong></p>' : '') +
           (f.peso ? '<p class="ci-color">Peso: <strong>' + esc(f.peso) + '</strong></p>' : '') +
+          f.extras.map(function (o) { return '<p class="ci-color">' + esc(o[0]) + ': <strong>' + esc(o[1]) + '</strong></p>'; }).join('') +
           (f.floor ? '<p class="ci-note">Quantidade a definir com o responsável</p>' :
             '<div class="qty qty--sm" data-qty><button type="button" class="qty-btn" data-step="-1" aria-label="Diminuir">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="999" value="' + it.q + '" aria-label="Quantidade"><button type="button" class="qty-btn" data-step="1" aria-label="Aumentar">+</button><span class="qty-unit">' + (it.q === 1 ? 'unidade' : 'unidades') + '</span></div>') +
           '</div><button type="button" class="ci-del" aria-label="Remover do carrinho"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
@@ -1062,10 +1139,10 @@
       if (e.target.closest('[data-open-item]')) {
         var f = info(items[i]); f.p._vi = f.vi; api.close();
         if (!pd.hidden) {
-          cur = { p: f.p, vi: f.vi, q: 1, w: items[i].w || null }; if (f.p.colors || optsOf(f.p)) f.p._ci = f.ci; fillProduct(); pd.scrollTop = 0;
+          cur = { p: f.p, vi: f.vi, q: 1, w: items[i].w || null, x: JSON.parse(JSON.stringify(items[i].x || {})) }; if (f.p.colors || optsOf(f.p)) f.p._ci = f.ci; fillProduct(); pd.scrollTop = 0;
           history.replaceState({ produto: f.p.id }, '', '#/' + f.p.top + '/produto/' + f.p.id);
         }
-        else { openProduct(f.p, null, f.ci); cur.w = items[i].w || null; }
+        else { openProduct(f.p, null, f.ci); cur.w = items[i].w || null; cur.x = JSON.parse(JSON.stringify(items[i].x || {})); }
       }
     });
     list.addEventListener('change', function (e) {
@@ -1180,6 +1257,7 @@
         if (f.acab) kv('Acabamento:', f.acab);
         if (f.color) kv(f.clabel + ':', f.color);
         if (f.peso) kv('Peso:', f.peso);
+        f.extras.forEach(function (o) { kv(pdfTxt(o[0]) + ':', o[1]); });
         kv('Quantidade:', f.floor ? 'a definir com o responsável' : it.q + (it.q === 1 ? ' unidade' : ' unidades'));
         y = Math.max(y + box, ty) + 4;
         y += 6;
@@ -1199,9 +1277,10 @@
     var api = {
       add: function (it) {
         var same = null;
-        items.forEach(function (x) { if (x.k === it.k && x.c === it.c && (x.w || null) === (it.w || null)) same = x; });
+        var xj = JSON.stringify(it.x || null);
+        items.forEach(function (x) { if (x.k === it.k && x.c === it.c && (x.w || null) === (it.w || null) && JSON.stringify(x.x || null) === xj) same = x; });
         if (same) { if (same.q != null && it.q != null) same.q = Math.min(999, same.q + it.q); }
-        else items.push(it.w ? { k: it.k, c: it.c, q: it.q, w: it.w } : { k: it.k, c: it.c, q: it.q });
+        else { var n = { k: it.k, c: it.c, q: it.q }; if (it.w) n.w = it.w; if (it.x) n.x = it.x; items.push(n); }
         save(); badge(true); render();
         var t = $('#toast'); if (t) { t.innerHTML = 'Adicionado ao carrinho <button type="button" data-open-cart>Ver carrinho</button>'; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
       },
