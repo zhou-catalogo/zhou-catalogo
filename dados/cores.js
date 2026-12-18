@@ -47,7 +47,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "AJ11-cromada",
-1.598
+1.602
 ]
 ]
 },
@@ -57,7 +57,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "ANILHA-2PEG-cromada",
-0.998
+0.977
 ]
 ]
 },
@@ -67,7 +67,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "AP15-cromada",
-1.624
+1.618
 ]
 ]
 },
@@ -77,7 +77,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "AT280-cromada",
-1.071
+1.068
 ]
 ]
 },
@@ -147,7 +147,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "DB31-cromada",
-1.665
+1.668
 ]
 ]
 },
@@ -167,7 +167,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "DM04-cromada",
-11.926
+11.912
 ]
 ]
 },
@@ -217,7 +217,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "HALTER-RED-cromada",
-1.004
+0.982
 ]
 ]
 },
@@ -227,7 +227,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "HALTER-SEXT-cromada",
-1.835
+1.741
 ]
 ]
 },
@@ -737,7 +737,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "SJ08-cromada",
-1.466
+1.463
 ]
 ]
 },
@@ -981,7 +981,7 @@ window.ZHOU_CORES = {
 ]
 ]
 },
-"1. Máquinas e equipamentos>1.4 Wellness e estética corporal|s/ código|Body shaping roller|1": {"base": "branca-pura", "cores": []},
-"1. Máquinas e equipamentos>1.4 Wellness e estética corporal|GD575A|Zerobody cryo (5 degree) dry floatation bed|1": {"base": "preta", "cores": [["branca-pura", "GD575A-branca-pura", 0.75], ["azul", "GD575A-azul", 0.75]]}
+"1. Máquinas e equipamentos>1.4 Body Shape|s/ código|Body shaping roller|1": {"base": "branca-pura", "cores": []},
+"1. Máquinas e equipamentos>1.4 Body Shape|GD575A|Zerobody cryo (5 degree) dry floatation bed|1": {"base": "preta", "cores": [["branca-pura", "GD575A-branca-pura", 0.75], ["azul", "GD575A-azul", 0.75]]}
 }
 };

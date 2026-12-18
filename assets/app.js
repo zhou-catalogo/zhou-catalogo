@@ -62,6 +62,14 @@
      1. Ler a base .md
      ------------------------------------------------------------------ */
   var rows = [], OCULTOS = {}, TITULOS = CFG.titulos || {};
+  var CROM = CFG.cromadosSeparados || {}, CROM_IMG = {};
+  /* o cromado deixa de ser opção de cor nos produtos que viraram produto separado */
+  Object.keys(CROM).forEach(function (k) {
+    var c = CORES.produtos[k]; if (!c) return;
+    c.cores.forEach(function (x) { if (x[0] === 'cromada') CROM_IMG[k] = [x[1], x[2]]; });
+    var rest = c.cores.filter(function (x) { return x[0] !== 'cromada'; });
+    CORES.produtos[k] = rest.length ? { base: c.base, cores: rest } : undefined;
+  });
   (CFG.produtosOcultos || []).forEach(function (k) { OCULTOS[k] = 1; });
   (function parse() {
     var lines = MD.split(/\r?\n/), path = [], header = null, seen = {};
@@ -87,6 +95,12 @@
       if (TITULOS[key]) f['Nome (PT)'] = TITULOS[key]; // título corrigido (config.js titulos)
       var fx = (CFG.fichas || {})[key]; if (fx) Object.keys(fx).forEach(function (h) { f[h] = fx[h]; }); // ficha corrigida (config.js fichas)
       rows.push({ key: key, path: p, header: header, f: f, img: im });
+      /* versão cromada como produto separado (config.js cromadosSeparados) */
+      var crT = CROM[key], crC = crT && CROM_IMG[key];
+      if (crC) {
+        var fc = {}; Object.keys(f).forEach(function (h) { fc[h] = f[h]; }); fc['Nome (PT)'] = crT;
+        rows.push({ key: key + '|cromado', path: p, header: header, f: fc, img: [crC], cromado: true });
+      }
     }
   })();
 
@@ -233,6 +247,7 @@
       return p._opts;
     }
     if (p.colors) return (p._opts = p.colors);
+    if (/\|cromado$/.test(p.main.key)) return (p._opts = null);   // produto cromado: sem opção de cor
     var cc = CFG.coresCarrinho || {}, list = null, mdl = String(p.main.model || '').split(/\s/)[0];
     if (cc.porModelo && cc.porModelo[mdl]) list = cc.porModelo[mdl];
     if (!list && cc.porNome) for (var i = 0; i < cc.porNome.length; i++) if (p.title.indexOf(cc.porNome[i][0]) === 0) { list = cc.porNome[i][1]; break; }
@@ -438,7 +453,7 @@
         if (!prod) { el.hidden = true; p = null; return; }
         p = prod; n = p.colors.length; m = Math.max(4, n * 2); step = 0;
         var chrome = p.colors.length === 2;
-        $('#ft-title').textContent = chrome ? 'Também em cromado.' : 'A cor do seu CT, em todas as máquinas.';
+        $('#ft-title').textContent = 'Opções que combinam com a sua academia.';
         $('#ft-text').textContent = chrome
           ? 'Barras, halteres e anilhas ZHOU podem sair na cor da foto ou cromados. Escolha o acabamento que combina com o seu espaço.'
           : (md ? 'Todas as máquinas do ' + (md.code ? 'modelo ' + md.code : 'tipo ' + md.name.toLowerCase()) + ' saem' : 'Toda a linha ZHOU sai') +
@@ -811,6 +826,12 @@
     $('#pd-cat').textContent = TOP_NAMES[p.top] + ' · ' + shortName(p.path[p.path.length - 1]);
     $('#pd-title').textContent = p.title;
     $('#pd-model').textContent = v.model ? 'Modelo ' + v.model : '';
+    var mdl = null; (MODELS[p.top] || []).forEach(function (x) { if (x.key === p.mkey) mdl = x; });
+    var more = $('#pd-more');
+    if (mdl && mdl.list.length > 1) {
+      more.hidden = false;
+      more.innerHTML = '<span>' + esc(mdl.code ? 'Ver todos do modelo ' + mdl.code : 'Ver mais: ' + mdl.name) + ' (' + mdl.list.length + ')</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    } else { more.hidden = true; more.innerHTML = ''; }
     var specs = [];
     if (p.variants.length > 1) specs.push([p.colorCol === 'Nome (PT)' ? 'Cor' : 'Cor / textura', v.label]);
     var opts = optsOf(p), oi = opts ? Math.min(p._ci || 0, opts.length - 1) : 0;
@@ -877,6 +898,15 @@
     // sincroniza a linha da galeria
     var rowsEl = document.querySelectorAll('.prow');
     for (var i = 0; i < rowsEl.length; i++) if (rowsEl[i]._p === cur.p) setRowVariant(rowsEl[i], cur.vi);
+  });
+  /* botão "Ver todos do modelo": fecha o produto e abre a categoria já filtrada pelo modelo dele */
+  $('#pd-more').addEventListener('click', function () {
+    if (!cur) return;
+    var p = cur.p;
+    scrollY = 0;
+    history.replaceState(null, '', '#/' + p.top);
+    route(false);
+    applyFilter({ m: p.mkey, path: [] });
   });
   function closeProduct(fromPop) {
     if (pd.hidden) return;
@@ -1050,7 +1080,31 @@
       doc.text('Lista de produtos selecionados', M, y); y += 6;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor.apply(doc, GREY);
       doc.text(pdfTxt(rows.length + (rows.length === 1 ? ' item' : ' itens') + ' · Documento sem preços, para a ZHOU preparar o atendimento.'), M, y); y += 10;
-      rows.forEach(function (f, i) {
+      // itens separados por categoria: Máquinas e equipamentos, Body Shape, Pisos, Revestimentos
+      var GRUPOS = ['Máquinas e equipamentos', 'Body Shape', 'Pisos', 'Revestimentos'];
+      function grupoDe(f) {
+        if (f.p.top === 'pisos') return 2;
+        if (f.p.top === 'revestimentos') return 3;
+        return f.p.path.some(function (s) { return /^1\.4\s/.test(s); }) ? 1 : 0;
+      }
+      var ordem = rows.map(function (f, i) { return { i: i, g: grupoDe(f) }; })
+        .sort(function (a, b) { return a.g - b.g || a.i - b.i; });
+      var num = 0, gAtual = -1;
+      ordem.forEach(function (o, pos) {
+        var i = o.i, f = rows[i];
+        if (o.g !== gAtual) {
+          gAtual = o.g;
+          var qtd = ordem.filter(function (x) { return x.g === o.g; }).length;
+          need(62);
+          if (pos > 0) y += 2;
+          doc.setFillColor(36, 36, 36); doc.roundedRect(M, y, W - 2 * M, 10, 1.5, 1.5, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(211, 175, 55);
+          doc.text(pdfTxt(GRUPOS[o.g].toUpperCase()), M + 4, y + 6.8);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(229, 212, 154);
+          doc.text(pdfTxt(qtd + (qtd === 1 ? ' item' : ' itens')), W - M - 4, y + 6.8, { align: 'right' });
+          y += 17;
+        }
+        num++;
         var it = items[i], im = imgs[i], box = 34, tx = M + box + 7, tw = W - M - tx;
         var specs = specsOf(f.v.f, f.v.header, f.p.variants.length > 1 ? [f.p.colorCol] : null);
         need(box + 10);
@@ -1060,7 +1114,7 @@
         // título e dados do pedido
         var ty = y + 5;
         doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor.apply(doc, INK);
-        var tl = doc.splitTextToSize(pdfTxt((i + 1) + '. ' + f.p.title), tw); doc.text(tl, tx, ty); ty += tl.length * 5.2;
+        var tl = doc.splitTextToSize(pdfTxt(num + '. ' + f.p.title), tw); doc.text(tl, tx, ty); ty += tl.length * 5.2;
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc, GREY);
         var meta = doc.splitTextToSize(pdfTxt([f.v.model ? 'Modelo ' + f.v.model : '', TOP_NAMES[f.p.top], shortName(f.p.path[f.p.path.length - 1])].filter(Boolean).join(' · ')), tw);
         doc.text(meta, tx, ty); ty += meta.length * 4.4 + 2;
@@ -1088,7 +1142,8 @@
           });
         }
         y += 6;
-        if (i < rows.length - 1) { need(12); doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.35); doc.line(M, y - 3, W - M, y - 3); y += 5; }
+        var prox = ordem[pos + 1];
+        if (prox && prox.g === o.g) { need(12); doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.35); doc.line(M, y - 3, W - M, y - 3); y += 5; }
       });
       var n = doc.getNumberOfPages();
       for (var pg = 1; pg <= n; pg++) {

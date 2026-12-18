@@ -41,8 +41,8 @@ window.ZHOU_CONFIG = {
     padrao: ["champagne", "preta", "vermelha", "branca"],
     /* lista vazia [] = produto sem opção de cor (acessórios) */
     porCategoria: {
-      "1.3.5.1": ["champagne", "cromada"],   // barras olímpicas e especiais
-      "1.3.5.2": ["champagne", "cromada"],   // barras fixas
+      "1.3.5.1": ["champagne"],              // barras olímpicas e especiais (cromadas = produtos separados)
+      "1.3.5.2": ["champagne"],              // barras fixas (cromadas = produtos separados)
       "1.3.5.3": [],                         // puxadores e acessórios de cabo
       "1.3.5.4": [],                         // presilhas
       "1.3.6": [],                           // pesos livres (halteres, anilhas e barras abaixo)
@@ -54,14 +54,29 @@ window.ZHOU_CONFIG = {
       ["Bola de pilates", ["bege", "bronze", "dourado", "cinza-escuro", "preto"]],
       ["Faixas de alongamento", ["bege", "marrom-escuro", "cinza-escuro", "mostarda", "marrom-claro", "preto"]],
       ["Tapete antiderrapante", ["marrom-escuro", "bege", "preto"]],
-      ["Halteres", ["preta-dourada", "cromada"]],
+      ["Halteres", ["preta-dourada"]],
       ["Anilha bumper", []],
-      ["Anilha", ["preta-dourada", "cromada"]],
-      ["Barra", ["champagne", "cromada"]]
+      ["Anilha", ["preta-dourada"]]
     ],
     /* produtos cuja foto já mostra todas as cores (o aviso muda) */
     fotoComTodas: ["Bola de pilates", "Faixas de alongamento", "Tapete antiderrapante", "Tapete de yoga PVC"],
     porModelo: { "BW5019": ["preta", "marrom", "marrom-claro"], "BW5018": ["marrom", "marrom-claro"], "HAI48": [], "HAI24A": [], "HAI24B": [] }
+  },
+
+  /* Versões cromadas como PRODUTOS SEPARADOS (pedido do cliente, 18/12): cada produto daqui ganha um
+     produto irmão cromado na galeria, logo depois do original, com a mesma ficha e a foto cromada (dados/cores.js).
+     O cromado deixa de ser opção de cor. Chave do produto original → título do produto cromado. */
+  cromadosSeparados: {
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.6 Pesos livres|s/ código|Halteres sextavados/dodecagonais emborrachados (pares 10–20 kg na foto)|1": "Halteres sextavados/dodecagonais cromados (pares 10–20 kg na foto)",  // halteres sextavados
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.6 Pesos livres|s/ código|Halteres redondos emborrachados com pegada cromada|1": "Halteres redondos cromados",  // halteres redondos
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.6 Pesos livres|s/ código|Anilha emborrachada com 2 pegadores (20 kg na foto)|1": "Anilha cromada com 2 pegadores (20 kg na foto)",  // anilha 2 pegadores
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|DB31|Barra W (EZ) 2\"x47\"|1": "Barra W (EZ) 2\"x47\" cromada",  // DB31
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|DL01|Barra masculina de competição profissional 2,2 m, 2000 lb|1": "Barra masculina de competição profissional 2,2 m, 2000 lb – cromada",  // DL01
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|DM04 (powerlifting)|Barra de powerlifting de competição 2,2 m, aço de alta liga, 2000 lb|1": "Barra de powerlifting de competição 2,2 m, 2000 lb – cromada",  // DM04
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|AJ11|Barra suíça (Swiss bar) multipegada|1": "Barra suíça (Swiss bar) multipegada cromada",  // AJ11
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.1 Barras olímpicas, de levantamento e especiais|SJ08|Barra strongman|1": "Barra strongman cromada",  // SJ08
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AP15|Barra fixa reta (10–55 kg)|1": "Barra fixa reta cromada (10–55 kg)",  // AP15
+    "1. Máquinas e equipamentos>1.3 Equipamentos (não são máquinas de grupo muscular)>1.3.5 Barras, puxadores e presilhas>1.3.5.2 Barras fixas (peso fixo)|AT280|Barra fixa reta CPU (10–55 kg)|1": "Barra fixa reta CPU cromada (10–55 kg)",  // AT280
   },
 
   /* Produtos repetidos que NÃO aparecem no site (decisão do Matheus, 17/12). Chave = seções|Modelo|Nome (PT)|ocorrência. */

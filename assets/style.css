@@ -213,6 +213,10 @@ body.filtering{overflow:hidden}
 .product-title{font-size:clamp(28px,3.2vw,46px);line-height:1.1;color:var(--dark)}
 .product-model{margin:12px 0 0;font-size:clamp(16px,1.3vw,19px);font-weight:500}
 .product-model:empty{display:none}
+.model-btn{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:9px 18px;border-radius:999px;border:1.5px solid var(--dark);color:var(--dark);font-family:"Cal Sans",sans-serif;font-size:15px;letter-spacing:.02em;transition:background .2s,color .2s,transform .25s var(--ease)}
+.model-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.model-btn:hover{background:var(--dark);color:var(--bg);transform:translateY(-1px)}
+.model-btn[hidden]{display:none}
 .specs{margin:26px 0 0;display:grid;grid-template-columns:minmax(110px,36%) minmax(0,1fr);border-top:1px solid rgba(var(--dark-rgb),.35)}
 .specs dt,.specs dd{margin:0;padding:11px 0;border-bottom:1px solid rgba(var(--dark-rgb),.35);font-size:15px;line-height:1.45}
 .specs dt{font-weight:700;padding-right:18px}
