@@ -290,6 +290,7 @@ body.filtering{overflow:hidden}
 .sw-dourado{background:#C9A24A}
 .sw-cinza-escuro{background:#4A4A4A}
 .sw-mostarda{background:#C99A2E}
+.sw-crom-emb{background:linear-gradient(135deg,#F2F2F2 0%,#9C9C9C 45%,#151515 45%,#2A2A2A 100%)}
 .sw-preta-dourada{background:linear-gradient(135deg,#151515 50%,#C9A24A 50%)}
 .swatches--card{justify-content:center;gap:6px;margin-top:-2px}
 .swatches--card .sw{width:18px;height:18px;border-radius:3px}

@@ -62,9 +62,9 @@
      1. Ler a base .md
      ------------------------------------------------------------------ */
   var rows = [], OCULTOS = {}, TITULOS = CFG.titulos || {};
-  var CROM = CFG.cromadosSeparados || {}, CROM_IMG = {}, CROM_BASE = {};
-  /* o cromado deixa de ser opção de cor nos produtos que viraram produto separado */
-  Object.keys(CROM).forEach(function (k) {
+  var CROM = CFG.cromadosSeparados || {}, CROM_UN = CFG.cromadoUnico || {}, CROM_IMG = {}, CROM_BASE = {};
+  /* o cromado deixa de ser opção de cor nos produtos que viraram produto separado (ou que só existem cromados) */
+  Object.keys(CROM).concat(Object.keys(CROM_UN)).forEach(function (k) {
     var c = CORES.produtos[k]; if (!c) return;
     c.cores.forEach(function (x) { if (x[0] === 'cromada') { CROM_IMG[k] = [x[1], x[2]]; CROM_BASE[k] = c.base; } });
     var rest = c.cores.filter(function (x) { return x[0] !== 'cromada'; });
@@ -85,7 +85,11 @@
       if (!head) { head = c.map(norm); continue; }
       var o = {}; head.forEach(function (h, j) { o[h] = c[j] || ''; });
       var vazio = function (x) { return !x || /^[—\-\s]*$/.test(x); };
-      var reg = { pesos: vazio(o.pesos) ? null : o.pesos.split(/,\s+/), acabamentos: vazio(o.acabamentos) ? null : o.acabamentos, cor: vazio(o.cor) ? null : o.cor };
+      var ac = vazio(o.acabamentos) || /^sem mudan/i.test(o.acabamentos) ? null : o.acabamentos.split(/\s*;\s*/);
+      var reg = { pesos: vazio(o.pesos) ? null : o.pesos.split(/,\s+/), cor: vazio(o.cor) ? null : o.cor,
+        /* dois acabamentos = dois produtos: o da foto original (com peso emborrachado) e o irmão inteiramente cromado */
+        acabEmb: ac && ac.length === 2 ? ac.filter(function (x) { return /emborrach/i.test(x); })[0] : null,
+        acabCrom: ac && ac.length === 2 ? ac.filter(function (x) { return !/emborrach/i.test(x); })[0] : null };
       OPC[/^s\/\s*c[oó]digo/i.test(o.modelo) ? 'n:' + o['nome (pt)'] : 'm:' + o.modelo] = reg;
     }
   })();
@@ -113,12 +117,14 @@
       if (TITULOS[key]) f['Nome (PT)'] = TITULOS[key]; // título corrigido (config.js titulos)
       var fx = (CFG.fichas || {})[key]; if (fx) Object.keys(fx).forEach(function (h) { f[h] = fx[h]; }); // ficha corrigida (config.js fichas)
       var opc = /^s\/\s*c[oó]digo/i.test(cells[0]) ? OPC['n:' + cells[1]] : OPC['m:' + cells[0]];
-      rows.push({ key: key, path: p, header: header, f: f, img: im, opc: opc });
+      /* produto que só existe cromado (config.js cromadoUnico): foto e título da versão cromada */
+      if (CROM_UN[key] && CROM_IMG[key]) { f['Nome (PT)'] = CROM_UN[key]; im = [CROM_IMG[key]]; }
+      rows.push({ key: key, path: p, header: header, f: f, img: im, opc: opc, acab: opc && opc.acabEmb });
       /* versão cromada como produto separado (config.js cromadosSeparados) */
       var crT = CROM[key], crC = crT && CROM_IMG[key];
       if (crC) {
         var fc = {}; Object.keys(f).forEach(function (h) { fc[h] = f[h]; }); fc['Nome (PT)'] = crT;
-        rows.push({ key: key + '|cromado', path: p, header: header, f: fc, img: [crC], cromado: true, opc: opc });
+        rows.push({ key: key + '|cromado', path: p, header: header, f: fc, img: [crC], cromado: true, opc: opc, acab: opc && opc.acabCrom });
       }
     }
   })();
@@ -218,7 +224,7 @@
       var variant = {
         key: r.key, model: modelOf(r.f), f: r.f, header: r.header,
         sample: r.img[0][0], sampleAsp: r.img[0][1], app: r.img[1] ? r.img[1][0] : null,
-        pesos: r.opc && r.opc.pesos
+        pesos: r.opc && r.opc.pesos, acab: r.acab || null, corTxt: r.opc && r.opc.cor
       };
       if (g) {
         var gval = g.agruparPor ? r.f[g.agruparPor] : '';
@@ -240,7 +246,7 @@
       p.cats = p.path.slice(1);
       var v0 = p.variants[0];
       var txt = [p.title, p.path.map(shortName).join(' '), p.path.join(' ')];
-      p.variants.forEach(function (v) { txt.push(v.model, v.label || ''); v.header.forEach(function (h) { if (HIDE.indexOf(norm(h)) < 0) txt.push(v.f[h]); }); });
+      p.variants.forEach(function (v) { txt.push(v.model, v.label || '', v.acab || ''); v.header.forEach(function (h) { if (HIDE.indexOf(norm(h)) < 0) txt.push(v.f[h]); }); });
       p.search = norm(txt.join(' '));
       p.main = v0;
       /* variações de cor (dados/cores.js): a 1ª é a cor da foto original */
@@ -261,7 +267,7 @@
     var m = /^(.*)\|cromado$/.exec(p.main.key), o = m && byKeyP[m[1]];
     if (!o) return;
     var bk = CROM_BASE[m[1]] || 'champagne';
-    o.ftPair = [{ k: bk, name: CORES.nomes[bk] || bk, img: o.main.sample, prod: o }, { k: 'cromada', name: CORES.nomes.cromada || 'Cromada', img: p.main.sample, prod: p }];
+    o.ftPair = [{ k: bk, name: o.main.acab || CORES.nomes[bk] || bk, img: o.main.sample, prod: o }, { k: 'cromada', name: p.main.acab || CORES.nomes.cromada || 'Cromada', img: p.main.sample, prod: p }];
     p.ftPair = o.ftPair;
   });
   /* cores que o visitante pode escolher para o carrinho (todas as máquinas e equipamentos) */
@@ -277,6 +283,7 @@
     }
     if (p.colors) return (p._opts = p.colors);
     if (/\|cromado$/.test(p.main.key)) return (p._opts = null);   // produto cromado: sem opção de cor
+    if (p.main.corTxt) return (p._opts = null);                    // cor fixa em texto (base, seção 6: "Consultar opções de cores")
     var cc = CFG.coresCarrinho || {}, list = null, mdl = String(p.main.model || '').split(/\s/)[0];
     if (cc.porModelo && cc.porModelo[mdl]) list = cc.porModelo[mdl];
     if (!list && cc.porNome) for (var i = 0; i < cc.porNome.length; i++) if (p.title.indexOf(cc.porNome[i][0]) === 0) { list = cc.porNome[i][1]; break; }
@@ -485,7 +492,9 @@
         var chrome = !!p.ftPair;
         $('#ft-title').innerHTML = '<span class="ln">Opções que combinam</span><br><span class="ln">com a sua academia</span>';
         $('#ft-text').textContent = chrome
-          ? 'Barras, halteres e anilhas ZHOU também têm versão cromada, cada uma como produto próprio no catálogo. Escolha o acabamento que combina com o seu espaço.'
+          ? (p.ftPair[0].prod.main.acab
+            ? 'Halteres e barras com peso ZHOU têm duas versões: cromada com peso emborrachado e inteiramente cromada, cada uma como produto próprio no catálogo. Escolha o acabamento que combina com o seu espaço.'
+            : 'Barras, halteres e anilhas ZHOU também têm versão cromada, cada uma como produto próprio no catálogo. Escolha o acabamento que combina com o seu espaço.')
           : (md ? 'Todas as máquinas do ' + (md.code ? 'modelo ' + md.code : 'tipo ' + md.name.toLowerCase()) + ' saem' : 'Toda a linha ZHOU sai') +
             ' em ' + cols.map(function (c) { return c.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ou $1') +
             '. Esta é só uma delas.';
@@ -865,7 +874,9 @@
     var specs = [];
     if (p.variants.length > 1) specs.push([p.colorCol === 'Nome (PT)' ? 'Cor' : 'Cor / textura', v.label]);
     var opts = optsOf(p), oi = opts ? Math.min(p._ci || 0, opts.length - 1) : 0;
+    if (v.acab) specs.push(['Acabamento', v.acab]);
     if (opts) specs.push([optLabel(p), opts[oi].name]);
+    else if (v.corTxt) specs.push(['Cor', v.corTxt]);
     specs = specs.concat(specsOf(v.f, v.header, p.variants.length > 1 ? [p.colorCol] : null));
     $('#pd-specs').innerHTML = specs.map(function (s) {
       var val = Array.isArray(s[1]) ? s[1].map(esc).join('<br>') : esc(s[1]);
@@ -991,8 +1002,9 @@
       var r = VK[it.k], p = r.p, v = p.variants[r.vi], opts = optsOf(p), ci = 0, color = '';
       if (opts) { for (var i = 0; i < opts.length; i++) if (opts[i].k === it.c) ci = i; color = opts[ci].name; }
       else if (p.variants.length > 1) color = v.label;
+      else if (v.corTxt) color = v.corTxt;
       var img = p.colors ? p.colors[ci].img : v.sample;
-      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, peso: v.pesos && it.w ? it.w : '', floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
+      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, peso: v.pesos && it.w ? it.w : '', acab: v.acab || '', floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
     }
     /* botões do carrinho nas faixas de topo (todas as páginas) */
     var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>';
@@ -1008,7 +1020,7 @@
       '<header class="cart-head"><h2>Carrinho</h2><p class="cart-sub" id="cart-sub"></p>' +
       '<button class="close-btn close-btn--dark" type="button" aria-label="Fechar carrinho" data-close-cart><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>' +
       '<div class="cart-list" id="cart-list"></div>' +
-      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, cores, pesos, quantidades e detalhes técnicos, sem preços. Envie para a ZHOU.</p>' +
+      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, acabamentos, cores, pesos, quantidades e detalhes técnicos, sem preços. Envie para a ZHOU.</p>' +
       '<button type="button" class="pdf-btn" id="cart-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Exportar PDF</span></button>' +
       '<button type="button" class="cart-clear" id="cart-clear">Esvaziar carrinho</button></footer></aside>';
     document.body.appendChild(el);
@@ -1031,6 +1043,7 @@
           '<button type="button" class="ci-img" data-open-item aria-label="Abrir ' + esc(f.p.title) + '"><img alt="" src="' + imgT(f.img) + '"></button>' +
           '<div class="ci-body"><p class="ci-title">' + esc(f.p.title) + '</p>' +
           '<p class="ci-meta">' + esc([m ? 'Modelo ' + m : '', shortName(f.p.path[f.p.path.length - 1])].filter(Boolean).join(' · ')) + '</p>' +
+          (f.acab ? '<p class="ci-color">Acabamento: <strong>' + esc(f.acab) + '</strong></p>' : '') +
           (f.color ? '<p class="ci-color">' + (f.clabel + ': ') + '<strong>' + esc(f.color) + '</strong></p>' : '') +
           (f.peso ? '<p class="ci-color">Peso: <strong>' + esc(f.peso) + '</strong></p>' : '') +
           (f.floor ? '<p class="ci-note">Quantidade a definir com o responsável</p>' :
@@ -1163,6 +1176,7 @@
         doc.text(meta, tx, ty); ty += meta.length * 4.4 + 2;
         doc.setFontSize(10.5); doc.setTextColor.apply(doc, INK);
         function kv(k, v) { doc.setFont('helvetica', 'bold'); doc.text(k, tx, ty); var kw = doc.getTextWidth(k) + 2; doc.setFont('helvetica', 'normal'); var vl = doc.splitTextToSize(pdfTxt(v), tw - kw); doc.text(vl, tx + kw, ty); ty += vl.length * 4.8 + 0.6; }
+        if (f.acab) kv('Acabamento:', f.acab);
         if (f.color) kv(f.clabel + ':', f.color);
         if (f.peso) kv('Peso:', f.peso);
         kv('Quantidade:', f.floor ? 'a definir com o responsável' : it.q + (it.q === 1 ? ' unidade' : ' unidades'));
