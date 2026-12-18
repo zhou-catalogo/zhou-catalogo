@@ -165,6 +165,8 @@
     return out;
   }
   function parts(v) {
+    /* formato revisado da base (18/12): "● Rótulo: valor ● Rótulo: valor", um item por marcador */
+    if (/^\s*●/.test(v)) return v.split('●').map(function (x) { return x.trim(); }).filter(Boolean);
     v = v.replace(/(\d\.)0utput/g, '$1Output');
     var tail = [], cut = v.search(TAIL);
     var items = numbered(cut >= 0 ? v.slice(0, cut) : v);
