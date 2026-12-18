@@ -762,19 +762,16 @@
     var v = p.variants[p._vi];
     r.innerHTML = sw +
       '<div class="prow-sample"><div class="img"><img class="sample" alt="' + esc(p.title) + '"></div><div class="prow-name">' + esc(p.title) + '</div><div class="prow-model">' + esc(v.label || v.model || '') + '</div></div>' +
-      '<div class="prow-app"><img class="app" alt="Aplicação: ' + esc(p.title) + '">' + (v.fotos && v.fotos.length ?
-        '<div class="ph ph--row"><button type="button" class="ph-nav ph-prev" data-rph="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-        '<button type="button" class="ph-nav ph-next" data-rph="1" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>' +
-        '<p class="ph-cap">Aplicação</p><div class="ph-dots">' + [0].concat(v.fotos).map(function (f, k) { return '<span class="' + (k ? '' : 'on') + '"></span>'; }).join('') + '</div></div>' : '') + '</div>';
+      '<div class="prow-app"><img class="app" alt="Aplicação: ' + esc(p.title) + '"></div>';
     Array.prototype.forEach.call(r.querySelectorAll('.sw'), function (b) { b.style.backgroundImage = 'url(' + imgS(p.variants[+b.dataset.v].sample) + ')'; });
     lazy(r.querySelector('img.sample'), imgT(v.sample));
-    if (v.app != null) lazy(r.querySelector('img.app'), imgG(v.app));
+    if (v.app != null) { var ai = r.querySelector('img.app'); ai.style.objectPosition = (CFG.focoAplicacao || {})[v.app] || ''; lazy(ai, imgG(v.app)); }
     return r;
   }
   function setRowVariant(r, k) {
     var p = r._p; p._vi = k; var v = p.variants[k];
     var s = r.querySelector('img.sample'), a = r.querySelector('img.app');
-    crossfade(s, imgT(v.sample)); if (v.app != null) crossfade(a, imgG(v.app));
+    crossfade(s, imgT(v.sample)); if (v.app != null) { a.style.objectPosition = (CFG.focoAplicacao || {})[v.app] || ''; crossfade(a, imgG(v.app)); }
     r.querySelector('.prow-model').textContent = v.label || v.model || '';
     Array.prototype.forEach.call(r.querySelectorAll('.sw'), function (b) { b.classList.toggle('sel', +b.dataset.v === k); });
   }
@@ -803,15 +800,6 @@
     var sw = e.target.closest('.sw');
     if (sw && sw.dataset.c != null) { setCardColor(sw.closest('.card'), +sw.dataset.c); return; }
     if (sw) { setRowVariant(sw.closest('.prow'), +sw.dataset.v); return; }
-    var rb = e.target.closest('[data-rph]');
-    if (rb) {   // fotos extras na área da aplicação (ex.: enchimentos da grama sintética)
-      var row = rb.closest('.prow'), vv = row._p.variants[row._p._vi || 0], list = [{ img: vv.app, cap: 'Aplicação' }].concat(vv.fotos), n = list.length;
-      row._ph = ((row._ph || 0) + (+rb.dataset.rph) + n) % n;
-      var ai = row.querySelector('img.app'); ai.classList.toggle('app--foto', row._ph > 0); crossfade(ai, imgG(list[row._ph].img));
-      row.querySelector('.ph-cap').textContent = list[row._ph].cap;
-      Array.prototype.forEach.call(row.querySelectorAll('.ph-dots span'), function (d, k) { d.classList.toggle('on', k === row._ph); });
-      return;
-    }
     var c = e.target.closest('.card, .prow-sample, .prow-app');
     if (!c) return;
     var host = c.classList.contains('card') ? c : c.closest('.prow');

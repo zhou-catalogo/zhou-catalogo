@@ -131,5 +131,9 @@ window.ZHOU_CONFIG = {
   },
 
   /* Colunas da base que NÃO aparecem no site (uso interno). */
+  /* Enquadramento da foto de aplicação na galeria de pisos (id da imagem → posição).
+     Ex.: borda e canto ficam na parte de baixo da foto. */
+  focoAplicacao: { 1867: "50% 88%" },
+
   colunasOcultas: ["Fonte", "Imagem", "Imagem no PDF", "Busca na internet", "Nome original"]
 };

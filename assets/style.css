@@ -460,9 +460,3 @@ body.tema-escuro .product-cat{color:#E5D49A}
 .ph-dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:6px}
 .ph-dots span{width:7px;height:7px;border-radius:50%;background:rgba(var(--dark-rgb),.35)}
 .ph-dots span.on{background:var(--gold)}
-.ph--row .ph-nav{width:34px;height:34px}
-.ph--row .ph-prev{left:auto;right:48px;top:auto;bottom:10px;transform:none}
-.ph--row .ph-next{top:auto;bottom:10px;transform:none}
-.ph--row .ph-cap{left:auto;right:92px;bottom:15px;transform:none}
-.ph--row .ph-dots{left:auto;right:12px;bottom:auto;top:10px;width:auto}
-.prow-app img.app--foto{object-fit:contain;background:rgba(var(--dark-rgb),.08)}
