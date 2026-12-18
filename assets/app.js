@@ -1022,7 +1022,7 @@
       '<header class="cart-head"><h2>Carrinho</h2><p class="cart-sub" id="cart-sub"></p>' +
       '<button class="close-btn close-btn--dark" type="button" aria-label="Fechar carrinho" data-close-cart><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>' +
       '<div class="cart-list" id="cart-list"></div>' +
-      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, acabamentos, cores, pesos, quantidades e detalhes técnicos, sem preços. Envie para a ZHOU.</p>' +
+      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, modelos, categorias, acabamentos, cores, pesos e quantidades, sem preços. Envie para a ZHOU.</p>' +
       '<button type="button" class="pdf-btn" id="cart-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Exportar PDF</span></button>' +
       '<button type="button" class="cart-clear" id="cart-clear">Esvaziar carrinho</button></footer></aside>';
     document.body.appendChild(el);
@@ -1164,7 +1164,6 @@
         }
         num++;
         var it = items[i], im = imgs[i], box = 34, tx = M + box + 7, tw = W - M - tx;
-        var specs = specsOf(f.v.f, f.v.header, f.p.variants.length > 1 ? [f.p.colorCol] : null);
         need(box + 10);
         // foto
         doc.setDrawColor(225, 215, 190); doc.setLineWidth(0.3); doc.roundedRect(M, y, box, box, 2, 2);
@@ -1173,34 +1172,16 @@
         var ty = y + 5;
         doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor.apply(doc, INK);
         var tl = doc.splitTextToSize(pdfTxt(num + '. ' + f.p.title), tw); doc.text(tl, tx, ty); ty += tl.length * 5.2;
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc, GREY);
-        var meta = doc.splitTextToSize(pdfTxt([f.v.model ? 'Modelo ' + f.v.model : '', TOP_NAMES[f.p.top], shortName(f.p.path[f.p.path.length - 1])].filter(Boolean).join(' · ')), tw);
-        doc.text(meta, tx, ty); ty += meta.length * 4.4 + 2;
         doc.setFontSize(10.5); doc.setTextColor.apply(doc, INK);
         function kv(k, v) { doc.setFont('helvetica', 'bold'); doc.text(k, tx, ty); var kw = doc.getTextWidth(k) + 2; doc.setFont('helvetica', 'normal'); var vl = doc.splitTextToSize(pdfTxt(v), tw - kw); doc.text(vl, tx + kw, ty); ty += vl.length * 4.8 + 0.6; }
+        /* só o essencial para identificar o produto (pedido do Matheus 18/12): modelo, categoria, opções escolhidas e quantidade */
+        if (f.v.model) kv('Modelo:', f.v.model);
+        kv('Categoria:', f.p.path.map(shortName).filter(Boolean).join(' / '));
         if (f.acab) kv('Acabamento:', f.acab);
         if (f.color) kv(f.clabel + ':', f.color);
         if (f.peso) kv('Peso:', f.peso);
         kv('Quantidade:', f.floor ? 'a definir com o responsável' : it.q + (it.q === 1 ? ' unidade' : ' unidades'));
         y = Math.max(y + box, ty) + 4;
-        // detalhes técnicos
-        if (specs.length) {
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor.apply(doc, GOLD);
-          need(8); doc.text('DETALHES TÉCNICOS', M, y); y += 4.5;
-          var lw = 46;
-          specs.forEach(function (sp) {
-            var val = Array.isArray(sp[1]) ? sp[1].join(' / ') : sp[1];
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor.apply(doc, INK);
-            var full = !sp[0], vl = doc.splitTextToSize(pdfTxt(val), full ? W - 2 * M : W - 2 * M - lw);
-            var kl = full ? [] : doc.splitTextToSize(pdfTxt(sp[0]), lw - 3);
-            var h = Math.max(vl.length, kl.length) * 4 + 2.4;
-            need(h);
-            doc.setDrawColor(230, 222, 200); doc.setLineWidth(0.2); doc.line(M, y - 3.2, W - M, y - 3.2);
-            if (!full) { doc.setFont('helvetica', 'bold'); doc.text(kl, M, y); doc.setFont('helvetica', 'normal'); }
-            doc.text(vl, full ? M : M + lw, y);
-            y += h;
-          });
-        }
         y += 6;
         var prox = ordem[pos + 1];
         if (prox && prox.g === o.g) { need(12); doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.35); doc.line(M, y - 3, W - M, y - 3); y += 5; }
