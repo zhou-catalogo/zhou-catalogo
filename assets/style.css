@@ -346,6 +346,16 @@ body.tema-escuro .cart-btn--bar:hover{background:rgba(211,175,55,.14)}
 .pd-close:hover{background:rgba(var(--dark-rgb),.14);transform:rotate(90deg)}
 /* pedido na página do produto */
 .pd-order{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin:22px 0 0}
+.wsel{display:inline-flex;align-items:center;gap:6px;border-radius:12px}
+.wsel-box{position:relative;display:inline-flex}
+.wsel-box::after{content:"";position:absolute;right:13px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--dark);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.wsel-input{-webkit-appearance:none;appearance:none;height:38px;min-width:118px;padding:0 36px 0 14px;border:1.5px solid rgba(var(--dark-rgb),.5);border-radius:10px;background:transparent;color:var(--text);font:600 16px "M PLUS U",sans-serif;cursor:pointer}
+.wsel-input:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+.wsel-input option{color:#242424;background:#fff}
+.wsel.need .wsel-input{border-color:#C0392B;box-shadow:0 0 0 3px rgba(192,57,43,.22)}
+.wsel.need{animation:wshake .42s var(--ease)}
+@keyframes wshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+@media (prefers-reduced-motion:reduce){.wsel.need{animation:none}}
 .order-note{margin:0;padding:10px 14px;border:1.5px dashed rgba(var(--dark-rgb),.55);border-radius:10px;font-size:14.5px;color:var(--text)}
 .qty{display:inline-flex;align-items:center;gap:6px}
 .qty-label{font-weight:700;font-size:14px;margin-right:6px;color:var(--dark)}

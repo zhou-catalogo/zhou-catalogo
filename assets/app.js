@@ -71,6 +71,24 @@
     CORES.produtos[k] = rest.length ? { base: c.base, cores: rest } : undefined;
   });
   (CFG.produtosOcultos || []).forEach(function (k) { OCULTOS[k] = 1; });
+  /* seção "# 6. Opções de compra" da base: pesos (e, depois, acabamentos e cor) por produto.
+     Chave: 'm:' + Modelo, ou 'n:' + Nome (PT) quando o produto não tem código. */
+  var OPC = {};
+  (function () {
+    var at = MD.search(/^# 6\.\s/m); if (at < 0) return;
+    var head = null, lines = MD.slice(at).split(/\r?\n/);
+    for (var i = 1; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^# /.test(ln)) break;
+      if (ln.indexOf('|') !== 0 || /^\|\s*-/.test(ln)) continue;
+      var c = ln.replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(function (x) { return x.trim(); });
+      if (!head) { head = c.map(norm); continue; }
+      var o = {}; head.forEach(function (h, j) { o[h] = c[j] || ''; });
+      var vazio = function (x) { return !x || /^[—\-\s]*$/.test(x); };
+      var reg = { pesos: vazio(o.pesos) ? null : o.pesos.split(/,\s+/), acabamentos: vazio(o.acabamentos) ? null : o.acabamentos, cor: vazio(o.cor) ? null : o.cor };
+      OPC[/^s\/\s*c[oó]digo/i.test(o.modelo) ? 'n:' + o['nome (pt)'] : 'm:' + o.modelo] = reg;
+    }
+  })();
   (function parse() {
     var lines = MD.split(/\r?\n/), path = [], header = null, seen = {};
     for (var i = 0; i < lines.length; i++) {
@@ -94,12 +112,13 @@
       var f = {}; header.forEach(function (hname, j) { f[hname] = cells[j] || ''; });
       if (TITULOS[key]) f['Nome (PT)'] = TITULOS[key]; // título corrigido (config.js titulos)
       var fx = (CFG.fichas || {})[key]; if (fx) Object.keys(fx).forEach(function (h) { f[h] = fx[h]; }); // ficha corrigida (config.js fichas)
-      rows.push({ key: key, path: p, header: header, f: f, img: im });
+      var opc = /^s\/\s*c[oó]digo/i.test(cells[0]) ? OPC['n:' + cells[1]] : OPC['m:' + cells[0]];
+      rows.push({ key: key, path: p, header: header, f: f, img: im, opc: opc });
       /* versão cromada como produto separado (config.js cromadosSeparados) */
       var crT = CROM[key], crC = crT && CROM_IMG[key];
       if (crC) {
         var fc = {}; Object.keys(f).forEach(function (h) { fc[h] = f[h]; }); fc['Nome (PT)'] = crT;
-        rows.push({ key: key + '|cromado', path: p, header: header, f: fc, img: [crC], cromado: true });
+        rows.push({ key: key + '|cromado', path: p, header: header, f: fc, img: [crC], cromado: true, opc: opc });
       }
     }
   })();
@@ -198,7 +217,8 @@
       var g = top !== 'maquinas' ? groupFor(r.path) : null;
       var variant = {
         key: r.key, model: modelOf(r.f), f: r.f, header: r.header,
-        sample: r.img[0][0], sampleAsp: r.img[0][1], app: r.img[1] ? r.img[1][0] : null
+        sample: r.img[0][0], sampleAsp: r.img[0][1], app: r.img[1] ? r.img[1][0] : null,
+        pesos: r.opc && r.opc.pesos
       };
       if (g) {
         var gval = g.agruparPor ? r.f[g.agruparPor] : '';
@@ -807,7 +827,7 @@
   function openProduct(p, fromEl, ci) {
     if (p.colors && ci != null) p._ci = ci;
     if (!p.colors) p._ci = 0;
-    cur = { p: p, vi: p._vi || 0, q: 1 };
+    cur = { p: p, vi: p._vi || 0, q: 1, w: null };
     pickedEl = fromEl || null;
     if (pickedEl) pickedEl.classList.add('picked');
     var delay = reduceMQ.matches ? 0 : 170;
@@ -873,7 +893,12 @@
     var qty = isFloor ? '<p class="order-note">Quantidade a definir com o responsável</p>' :
       '<div class="qty" data-qty><span class="qty-label">Quantidade</span><button type="button" class="qty-btn" data-step="-1" aria-label="Diminuir">−</button>' +
       '<input class="qty-input" type="number" inputmode="numeric" min="1" max="999" value="' + (cur.q || 1) + '" aria-label="Quantidade"><button type="button" class="qty-btn" data-step="1" aria-label="Aumentar">+</button></div>';
-    box.innerHTML = qty + '<button type="button" class="add-btn" id="pd-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg><span>Adicionar ao carrinho</span></button>';
+    var ps = p.variants[cur.vi].pesos;
+    if (ps && ps.indexOf(cur.w) < 0) cur.w = null;
+    var peso = ps ? '<label class="wsel" data-wsel><span class="qty-label">Peso</span><span class="wsel-box"><select class="wsel-input" id="pd-peso" aria-label="Peso">' +
+      '<option value=""' + (cur.w ? '' : ' selected') + ' disabled>Escolha</option>' +
+      ps.map(function (w) { return '<option' + (w === cur.w ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></span></label>' : '';
+    box.innerHTML = peso + qty + '<button type="button" class="add-btn" id="pd-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg><span>Adicionar ao carrinho</span></button>';
   }
   function qtyStep(wrap, d) {
     var inp = wrap.querySelector('.qty-input'), v = Math.max(1, Math.min(999, (parseInt(inp.value, 10) || 1) + d));
@@ -885,12 +910,19 @@
     var add = e.target.closest('#pd-add'); if (!add || !cur) return;
     var p = cur.p, v = p.variants[cur.vi], opts = optsOf(p), inp = $('#pd-order .qty-input');
     var q = inp ? Math.max(1, Math.min(999, parseInt(inp.value, 10) || 1)) : null;
-    Cart.add({ k: v.key, c: opts ? opts[Math.min(p._ci || 0, opts.length - 1)].k : null, q: q });
+    if (v.pesos && !cur.w) {
+      var ws = $('#pd-order [data-wsel]'); ws.classList.remove('need'); void ws.offsetWidth; ws.classList.add('need');
+      $('#pd-peso').focus();
+      var t = $('#toast'); if (t) { t.textContent = 'Escolha o peso antes de adicionar ao carrinho.'; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
+      return;
+    }
+    Cart.add({ k: v.key, c: opts ? opts[Math.min(p._ci || 0, opts.length - 1)].k : null, q: q, w: v.pesos ? cur.w : null });
     add.classList.add('done'); add.querySelector('span').textContent = 'Adicionado ao carrinho';
     setTimeout(function () { add.classList.remove('done'); add.querySelector('span').textContent = 'Adicionar ao carrinho'; }, 1800);
   });
   $('#pd-order').addEventListener('change', function (e) {
     if (e.target.classList.contains('qty-input')) { cur.q = qtyStep(e.target.closest('[data-qty]'), 0); }
+    if (e.target.id === 'pd-peso') { cur.w = e.target.value || null; e.target.closest('[data-wsel]').classList.remove('need'); }
   });
   $('#pd-swatches').addEventListener('click', function (e) {
     var b = e.target.closest('.sw'); if (!b || !cur) return;
@@ -960,7 +992,7 @@
       if (opts) { for (var i = 0; i < opts.length; i++) if (opts[i].k === it.c) ci = i; color = opts[ci].name; }
       else if (p.variants.length > 1) color = v.label;
       var img = p.colors ? p.colors[ci].img : v.sample;
-      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
+      return { p: p, v: v, vi: r.vi, ci: ci, color: color, img: img, peso: v.pesos && it.w ? it.w : '', floor: p.top !== 'maquinas', clabel: p._optKind ? optLabel(p) : p.top !== 'maquinas' ? 'Cor / textura' : 'Cor' };
     }
     /* botões do carrinho nas faixas de topo (todas as páginas) */
     var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>';
@@ -976,7 +1008,7 @@
       '<header class="cart-head"><h2>Carrinho</h2><p class="cart-sub" id="cart-sub"></p>' +
       '<button class="close-btn close-btn--dark" type="button" aria-label="Fechar carrinho" data-close-cart><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>' +
       '<div class="cart-list" id="cart-list"></div>' +
-      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, cores, quantidades e detalhes técnicos, sem preços. Envie para a ZHOU.</p>' +
+      '<footer class="cart-foot"><p class="cart-hint">O PDF traz os produtos, cores, pesos, quantidades e detalhes técnicos, sem preços. Envie para a ZHOU.</p>' +
       '<button type="button" class="pdf-btn" id="cart-pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Exportar PDF</span></button>' +
       '<button type="button" class="cart-clear" id="cart-clear">Esvaziar carrinho</button></footer></aside>';
     document.body.appendChild(el);
@@ -1000,6 +1032,7 @@
           '<div class="ci-body"><p class="ci-title">' + esc(f.p.title) + '</p>' +
           '<p class="ci-meta">' + esc([m ? 'Modelo ' + m : '', shortName(f.p.path[f.p.path.length - 1])].filter(Boolean).join(' · ')) + '</p>' +
           (f.color ? '<p class="ci-color">' + (f.clabel + ': ') + '<strong>' + esc(f.color) + '</strong></p>' : '') +
+          (f.peso ? '<p class="ci-color">Peso: <strong>' + esc(f.peso) + '</strong></p>' : '') +
           (f.floor ? '<p class="ci-note">Quantidade a definir com o responsável</p>' :
             '<div class="qty qty--sm" data-qty><button type="button" class="qty-btn" data-step="-1" aria-label="Diminuir">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="999" value="' + it.q + '" aria-label="Quantidade"><button type="button" class="qty-btn" data-step="1" aria-label="Aumentar">+</button><span class="qty-unit">' + (it.q === 1 ? 'unidade' : 'unidades') + '</span></div>') +
           '</div><button type="button" class="ci-del" aria-label="Remover do carrinho"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
@@ -1014,10 +1047,10 @@
       if (e.target.closest('[data-open-item]')) {
         var f = info(items[i]); f.p._vi = f.vi; api.close();
         if (!pd.hidden) {
-          cur = { p: f.p, vi: f.vi, q: 1 }; if (f.p.colors || optsOf(f.p)) f.p._ci = f.ci; fillProduct(); pd.scrollTop = 0;
+          cur = { p: f.p, vi: f.vi, q: 1, w: items[i].w || null }; if (f.p.colors || optsOf(f.p)) f.p._ci = f.ci; fillProduct(); pd.scrollTop = 0;
           history.replaceState({ produto: f.p.id }, '', '#/' + f.p.top + '/produto/' + f.p.id);
         }
-        else openProduct(f.p, null, f.ci);
+        else { openProduct(f.p, null, f.ci); cur.w = items[i].w || null; }
       }
     });
     list.addEventListener('change', function (e) {
@@ -1131,6 +1164,7 @@
         doc.setFontSize(10.5); doc.setTextColor.apply(doc, INK);
         function kv(k, v) { doc.setFont('helvetica', 'bold'); doc.text(k, tx, ty); var kw = doc.getTextWidth(k) + 2; doc.setFont('helvetica', 'normal'); var vl = doc.splitTextToSize(pdfTxt(v), tw - kw); doc.text(vl, tx + kw, ty); ty += vl.length * 4.8 + 0.6; }
         if (f.color) kv(f.clabel + ':', f.color);
+        if (f.peso) kv('Peso:', f.peso);
         kv('Quantidade:', f.floor ? 'a definir com o responsável' : it.q + (it.q === 1 ? ' unidade' : ' unidades'));
         y = Math.max(y + box, ty) + 4;
         // detalhes técnicos
@@ -1168,9 +1202,9 @@
     var api = {
       add: function (it) {
         var same = null;
-        items.forEach(function (x) { if (x.k === it.k && x.c === it.c) same = x; });
+        items.forEach(function (x) { if (x.k === it.k && x.c === it.c && (x.w || null) === (it.w || null)) same = x; });
         if (same) { if (same.q != null && it.q != null) same.q = Math.min(999, same.q + it.q); }
-        else items.push({ k: it.k, c: it.c, q: it.q });
+        else items.push(it.w ? { k: it.k, c: it.c, q: it.q, w: it.w } : { k: it.k, c: it.c, q: it.q });
         save(); badge(true); render();
         var t = $('#toast'); if (t) { t.innerHTML = 'Adicionado ao carrinho <button type="button" data-open-cart>Ver carrinho</button>'; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
       },
