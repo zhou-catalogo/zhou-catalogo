@@ -57,7 +57,7 @@ window.ZHOU_CORES = {
 [
 "cromada",
 "ANILHA-2PEG-cromada",
-0.977
+0.979
 ]
 ]
 },

@@ -62,11 +62,11 @@
      1. Ler a base .md
      ------------------------------------------------------------------ */
   var rows = [], OCULTOS = {}, TITULOS = CFG.titulos || {};
-  var CROM = CFG.cromadosSeparados || {}, CROM_IMG = {};
+  var CROM = CFG.cromadosSeparados || {}, CROM_IMG = {}, CROM_BASE = {};
   /* o cromado deixa de ser opção de cor nos produtos que viraram produto separado */
   Object.keys(CROM).forEach(function (k) {
     var c = CORES.produtos[k]; if (!c) return;
-    c.cores.forEach(function (x) { if (x[0] === 'cromada') CROM_IMG[k] = [x[1], x[2]]; });
+    c.cores.forEach(function (x) { if (x[0] === 'cromada') { CROM_IMG[k] = [x[1], x[2]]; CROM_BASE[k] = c.base; } });
     var rest = c.cores.filter(function (x) { return x[0] !== 'cromada'; });
     CORES.produtos[k] = rest.length ? { base: c.base, cores: rest } : undefined;
   });
@@ -235,6 +235,15 @@
     });
   })();
   var COLORED = products.filter(function (p) { return p.colors; });
+  /* par normal + cromado (produtos separados): o destaque do topo mostra os dois */
+  var byKeyP = {}; products.forEach(function (p) { byKeyP[p.main.key] = p; });
+  products.forEach(function (p) {
+    var m = /^(.*)\|cromado$/.exec(p.main.key), o = m && byKeyP[m[1]];
+    if (!o) return;
+    var bk = CROM_BASE[m[1]] || 'champagne';
+    o.ftPair = [{ k: bk, name: CORES.nomes[bk] || bk, img: o.main.sample, prod: o }, { k: 'cromada', name: CORES.nomes.cromada || 'Cromada', img: p.main.sample, prod: p }];
+    p.ftPair = o.ftPair;
+  });
   /* cores que o visitante pode escolher para o carrinho (todas as máquinas e equipamentos) */
   var TEXTURAS = window.ZHOU_TEXTURAS || {};
   function optsOf(p) {
@@ -405,14 +414,14 @@
      Um produto com variações de cor, as cores passando para o lado sozinhas, e uma frase ao lado.
      ------------------------------------------------------------------ */
   function featuredFor(md) {
-    if (md) { for (var i = 0; i < md.list.length; i++) if (md.list[i].colors && md.list[i].colors.length > 1) return md.list[i]; return null; }
+    if (md) { for (var i = 0; i < md.list.length; i++) if ((md.list[i].colors && md.list[i].colors.length > 1) || md.list[i].ftPair) return md.list[i]; return null; }
     var want = norm(CFG.destaqueCores || '');
     for (var j = 0; j < COLORED.length; j++) if (want && norm(COLORED[j].main.model) === want) return COLORED[j];
     for (var k = 0; k < COLORED.length; k++) if (COLORED[k].colors.length > 2) return COLORED[k];
     return COLORED[0] || null;
   }
   var Feature = (function () {
-    var el = $('#feature'), stage = $('#ft-stage'), p = null, items = [], step = 0, n = 0, m = 0, timer = null, every = 3600, pausedUntil = 0;
+    var el = $('#feature'), stage = $('#ft-stage'), p = null, cols = null, items = [], step = 0, n = 0, m = 0, timer = null, every = 3600, pausedUntil = 0;
     function relPos(rel) { return rel <= m - 3 ? -rel : m - rel; }   // 0 centro, -1 à esquerda (a próxima cor), +1 à direita (a anterior)
     function layout(instant) {
       var W = stage.clientWidth, gap = W * (mobileMQ.matches ? 0.62 : 0.5), reduce = reduceMQ.matches;
@@ -430,7 +439,7 @@
         d._x = x;
       });
       var ci = ((step % n) + n) % n;
-      $('#ft-color').textContent = p.colors[ci].name;
+      $('#ft-color').textContent = cols[ci].name;
       Array.prototype.forEach.call(el.querySelectorAll('.sw'), function (b) { b.classList.toggle('sel', +b.dataset.c === ci); });
     }
     function tick() {
@@ -444,28 +453,29 @@
     }
     el.addEventListener('click', function (e) {
       var b = e.target.closest('.sw'); if (b) { go(+b.dataset.c); return; }
-      var it = e.target.closest('.ft-item.on'); if (it && p) openProduct(p, null, ((step % n) + n) % n);
+      var it = e.target.closest('.ft-item.on'), ci = ((step % n) + n) % n;
+      if (it && p) { if (cols[ci].prod) openProduct(cols[ci].prod, null); else openProduct(p, null, ci); }
     });
     window.addEventListener('resize', function () { if (p) layout(true); });
     return {
       show: function (prod, md) {
         clearInterval(timer); timer = null;
         if (!prod) { el.hidden = true; p = null; return; }
-        p = prod; n = p.colors.length; m = Math.max(4, n * 2); step = 0;
-        var chrome = p.colors.length === 2;
-        $('#ft-title').textContent = 'Opções que combinam com a sua academia.';
+        p = prod; cols = p.ftPair || p.colors; n = cols.length; m = Math.max(4, n * 2); step = 0;
+        var chrome = !!p.ftPair;
+        $('#ft-title').innerHTML = '<span class="ln">Opções que combinam</span><br><span class="ln">com a sua academia</span>';
         $('#ft-text').textContent = chrome
-          ? 'Barras, halteres e anilhas ZHOU podem sair na cor da foto ou cromados. Escolha o acabamento que combina com o seu espaço.'
+          ? 'Barras, halteres e anilhas ZHOU também têm versão cromada, cada uma como produto próprio no catálogo. Escolha o acabamento que combina com o seu espaço.'
           : (md ? 'Todas as máquinas do ' + (md.code ? 'modelo ' + md.code : 'tipo ' + md.name.toLowerCase()) + ' saem' : 'Toda a linha ZHOU sai') +
-            ' em ' + p.colors.map(function (c) { return c.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ou $1') +
+            ' em ' + cols.map(function (c) { return c.name.toLowerCase(); }).join(', ').replace(/, ([^,]*)$/, ' ou $1') +
             '. Esta é só uma delas.';
-        $('#ft-name').textContent = p.title + (p.main.model ? ' · ' + p.main.model : '');
-        $('#ft-sw').innerHTML = colorSw(p, 0, 'swatches--ft');
+        $('#ft-name').textContent = (p.ftPair ? p.ftPair[0].prod.title : p.title) + (p.main.model ? ' · ' + p.main.model : '');
+        $('#ft-sw').innerHTML = colorSw(p, 0, 'swatches--ft', false, cols);
         stage.innerHTML = '';
         items = [];
         for (var i = 0; i < m; i++) {
           var d = document.createElement('div'); d.className = 'ft-item';
-          var im = new Image(); im.src = imgG(imgOf(p, i % n)); im.alt = p.title + ' (' + p.colors[i % n].name + ')'; im.draggable = false;
+          var im = new Image(); im.src = imgG(cols[i % n].img); im.alt = p.title + ' (' + cols[i % n].name + ')'; im.draggable = false;
           d.appendChild(im); stage.appendChild(d); items.push(d);
         }
         el.hidden = false; el.classList.toggle('ft--slow', !!md);
@@ -473,7 +483,7 @@
         layout(true);
         timer = setInterval(tick, every);
       },
-      sync: function (prod) { if (p && prod === p && !el.hidden) go(prod._ci || 0); }
+      sync: function (prod) { if (p && prod === p && !p.ftPair && !el.hidden) go(prod._ci || 0); }
     };
   })();
 

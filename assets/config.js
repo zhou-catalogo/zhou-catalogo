@@ -41,8 +41,8 @@ window.ZHOU_CONFIG = {
     padrao: ["champagne", "preta", "vermelha", "branca"],
     /* lista vazia [] = produto sem opção de cor (acessórios) */
     porCategoria: {
-      "1.3.5.1": ["champagne"],              // barras olímpicas e especiais (cromadas = produtos separados)
-      "1.3.5.2": ["champagne"],              // barras fixas (cromadas = produtos separados)
+      "1.3.5.1": [],                         // barras olímpicas e especiais (cromadas = produtos separados)
+      "1.3.5.2": [],                         // barras fixas (cromadas = produtos separados)
       "1.3.5.3": [],                         // puxadores e acessórios de cabo
       "1.3.5.4": [],                         // presilhas
       "1.3.6": [],                           // pesos livres (halteres, anilhas e barras abaixo)
@@ -54,9 +54,9 @@ window.ZHOU_CONFIG = {
       ["Bola de pilates", ["bege", "bronze", "dourado", "cinza-escuro", "preto"]],
       ["Faixas de alongamento", ["bege", "marrom-escuro", "cinza-escuro", "mostarda", "marrom-claro", "preto"]],
       ["Tapete antiderrapante", ["marrom-escuro", "bege", "preto"]],
-      ["Halteres", ["preta-dourada"]],
+      ["Halteres", []],
       ["Anilha bumper", []],
-      ["Anilha", ["preta-dourada"]]
+      ["Anilha", []]
     ],
     /* produtos cuja foto já mostra todas as cores (o aviso muda) */
     fotoComTodas: ["Bola de pilates", "Faixas de alongamento", "Tapete antiderrapante", "Tapete de yoga PVC"],

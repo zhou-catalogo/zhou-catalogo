@@ -314,14 +314,14 @@ body.filtering{overflow:hidden}
 .swatches--ft .sw{width:26px;height:26px}
 .ft-color{margin:0;font-size:15px;font-weight:500;color:var(--dark);min-height:1.3em}
 .ft-copy{max-width:560px}
-.ft-title{font-size:clamp(30px,3.7vw,58px);line-height:1.04;color:var(--dark);letter-spacing:.005em}
+.ft-title{font-size:clamp(30px,3.2vw,50px);line-height:1.04;color:var(--dark);letter-spacing:.005em}
 .ft-text{margin:16px 0 0;font-size:clamp(15px,1.2vw,18px);line-height:1.5;color:var(--text)}
 .ft-name{margin:14px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 @media (max-width:640px){
   .feature{grid-template-columns:1fr;gap:14px;margin:2px 10px 18px;padding:12px 4px 18px}
   .ft-stage{height:220px}
   .ft-copy{text-align:center;margin:0 auto}
-  .ft-title{font-size:30px}
+  .ft-title{font-size:min(30px,8.2vw)}
   .ft-text{font-size:15px;margin-top:10px}
 }
 @media (prefers-reduced-motion: reduce){ .ft-item{transition:opacity .25s!important} }
@@ -435,3 +435,5 @@ body.tema-escuro .search-btn--bar:hover,body.tema-escuro .close-btn:hover{backgr
 body.tema-escuro .product-cat{color:#E5D49A}
 .sw-branca-pura{background:#F1EFEA}
 .sw-azul{background:#27358E}
+
+.ft-title .ln{white-space:nowrap}
